@@ -1,0 +1,166 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 25px;
+    font-family: Arial, sans-serif;
+    background: #f7f1ed;
+    color: #40152b;
+}
+
+/* LOGIN PAGE */
+.login-container {
+    max-width: 400px;
+    margin: 70px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 14px;
+    text-align: center;
+    box-shadow: 0 5px 20px #0002;
+}
+
+h1 {
+    color: #781d40;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    margin: 10px 0;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+}
+
+/* BUTTONS */
+button {
+    padding: 11px 17px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 7px;
+    background: #781d40;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* DASHBOARD */
+#dashboardSection {
+    max-width: 1000px;
+    margin: auto;
+}
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+#logoutButton {
+    background: #555;
+}
+
+/* BOOKING STATISTICS */
+.stats-container {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.stat-card {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 3px 10px #0001;
+}
+
+.stat-card h3 {
+    font-size: 15px;
+}
+
+.stat-card p {
+    font-size: 28px;
+    font-weight: bold;
+    color: #781d40;
+}
+
+/* FILTER BUTTONS */
+.filter-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.filter-btn {
+    background: #781d40;
+}
+
+.filter-btn.active {
+    background: #b88a45;
+}
+
+/* BOOKING CARDS */
+.booking-card {
+    background: white;
+    padding: 22px;
+    margin: 18px 0;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #0001;
+    border-left: 5px solid #781d40;
+}
+
+.booking-card h3 {
+    color: #781d40;
+    margin-top: 0;
+}
+
+.booking-card p {
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* HIDDEN ELEMENTS */
+[hidden] {
+    display: none !important;
+}
+
+/* MOBILE RESPONSIVE */
+@media (max-width: 600px) {
+
+    body {
+        padding: 12px;
+    }
+
+    .login-container {
+        margin: 35px auto;
+        padding: 22px;
+    }
+
+    .booking-card {
+        padding: 15px;
+    }
+
+    .stats-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .dashboard-header {
+        align-items: flex-start;
+    }
+}

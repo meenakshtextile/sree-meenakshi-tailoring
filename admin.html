@@ -1,0 +1,126 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | Sree Meenakshi Tailoring</title>
+
+    <link rel="stylesheet" href="admin.css">
+</head>
+
+<body>
+
+    <!-- ADMIN LOGIN -->
+    <div class="login-container" id="loginSection">
+
+        <h1>Sree Meenakshi Tailoring</h1>
+        <h2>Admin Login</h2>
+
+        <form id="adminLoginForm">
+
+            <input
+                type="email"
+                id="email"
+                placeholder="Admin Email"
+                required
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Password"
+                required
+            >
+
+            <button type="submit">Login</button>
+
+        </form>
+
+        <p id="loginMessage"></p>
+
+    </div>
+
+
+    <!-- ADMIN DASHBOARD -->
+    <section id="dashboardSection" hidden>
+
+        <header class="dashboard-header">
+
+            <div>
+                <h1>Sree Meenakshi Tailoring</h1>
+                <p>Admin Dashboard</p>
+            </div>
+
+            <button id="logoutButton">Logout</button>
+
+        </header>
+
+
+        <!-- BOOKING STATISTICS -->
+        <h2>Booking Overview</h2>
+
+        <div class="stats-container">
+
+            <div class="stat-card">
+                <h3>Total Bookings</h3>
+                <p id="totalCount">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Pending</h3>
+                <p id="pendingCount">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Accepted</h3>
+                <p id="acceptedCount">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Rejected</h3>
+                <p id="rejectedCount">0</p>
+            </div>
+
+        </div>
+
+
+        <!-- CUSTOMER BOOKINGS -->
+        <h2>Customer Bookings</h2>
+
+        <div class="filter-container">
+
+            <button class="filter-btn active" data-filter="All">
+                All
+            </button>
+
+            <button class="filter-btn" data-filter="Pending">
+                Pending
+            </button>
+
+            <button class="filter-btn" data-filter="Accepted">
+                Accepted
+            </button>
+
+            <button class="filter-btn" data-filter="Rejected">
+                Rejected
+            </button>
+
+        </div>
+
+        <button id="refreshButton">
+            Refresh Bookings
+        </button>
+
+        <div id="bookingsList">
+            Loading bookings...
+        </div>
+
+    </section>
+
+
+    <script type="module" src="admin.js"></script>
+
+</body>
+</html>
