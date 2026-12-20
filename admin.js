@@ -12,6 +12,7 @@ import {
     doc,
     getDoc,
     updateDoc,
+    deleteDoc,
     onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
@@ -54,7 +55,7 @@ function escapeHTML(value) {
     })[character]);
 }
 
-// CONVERT DATE
+// DATE CONVERSION
 function getDate(timestamp) {
     if (!timestamp) return null;
 
@@ -91,7 +92,7 @@ if (loginForm) {
             await signInWithEmailAndPassword(auth, email, password);
 
         } catch (error) {
-            console.error("Login error:", error);
+            console.error(error);
             loginMessage.textContent = "Login failed: " + error.message;
         }
     });
@@ -120,12 +121,10 @@ function showDashboard() {
         dashboardSection.style.display = "block";
     }
 
-    if (loginMessage) {
-        loginMessage.textContent = "";
-    }
+    if (loginMessage) loginMessage.textContent = "";
 }
 
-// CHECK ADMIN LOGIN
+// AUTHENTICATION
 onAuthStateChanged(auth, async user => {
 
     if (!user) {
@@ -147,19 +146,14 @@ onAuthStateChanged(auth, async user => {
             loadBookings();
         } else {
             showLogin();
-
             alert("You are not an authorized admin.");
-
             await signOut(auth);
         }
 
     } catch (error) {
         console.error("Admin verification error:", error);
-
         showLogin();
-
-        alert("Unable to verify admin access. Check your Firebase connection.");
-
+        alert("Unable to verify admin access.");
         await signOut(auth);
     }
 });
@@ -167,12 +161,7 @@ onAuthStateChanged(auth, async user => {
 // LOGOUT
 if (logoutButton) {
     logoutButton.addEventListener("click", async () => {
-        try {
-            await signOut(auth);
-        } catch (error) {
-            console.error(error);
-            alert("Unable to logout.");
-        }
+        await signOut(auth);
     });
 }
 
@@ -183,15 +172,12 @@ function loadBookings() {
         unsubscribeBookings();
     }
 
-    if (bookingsList) {
-        bookingsList.innerHTML = "<p>Loading bookings...</p>";
-    }
+    bookingsList.innerHTML = "<p>Loading bookings...</p>";
 
     unsubscribeBookings = onSnapshot(
         collection(db, "bookings"),
 
         snapshot => {
-
             allBookings = snapshot.docs.map(document => ({
                 id: document.id,
                 ...document.data()
@@ -209,17 +195,14 @@ function loadBookings() {
         },
 
         error => {
-            console.error("Booking loading error:", error);
-
-            if (bookingsList) {
-                bookingsList.innerHTML =
-                    "<p>Unable to load bookings. Check Firestore permissions.</p>";
-            }
+            console.error(error);
+            bookingsList.innerHTML =
+                "<p>Unable to load bookings. Check Firestore permissions.</p>";
         }
     );
 }
 
-// UPDATE STATISTICS
+// STATISTICS
 function updateStatistics() {
 
     const total = allBookings.length;
@@ -246,13 +229,11 @@ function updateStatistics() {
 
     const todayBookings = allBookings.filter(booking => {
         const created = getDate(booking.createdAt);
-
         return created && getIndiaDate(created) === today;
     });
 
     const monthBookings = allBookings.filter(booking => {
         const created = getDate(booking.createdAt);
-
         return created && getIndiaDate(created).slice(0, 7) === currentMonth;
     });
 
@@ -263,17 +244,15 @@ function updateStatistics() {
 
     allBookings.forEach(booking => {
         const service = booking.service || "Other";
-
         serviceCounts[service] = (serviceCounts[service] || 0) + 1;
     });
 
     const services = Object.entries(serviceCounts);
-
     services.sort((a, b) => b[1] - a[1]);
 
     if (popularService) {
         popularService.textContent =
-            services.length > 0 ? services[0][0] : "No bookings";
+            services.length ? services[0][0] : "No bookings";
     }
 }
 
@@ -323,7 +302,6 @@ if (bookingDateFilter) {
 
 // CLEAR FILTERS
 if (clearFiltersButton) {
-
     clearFiltersButton.addEventListener("click", () => {
 
         if (bookingSearch) bookingSearch.value = "";
@@ -342,7 +320,7 @@ if (clearFiltersButton) {
     });
 }
 
-// STATUS FILTER BUTTONS
+// STATUS FILTER
 document.querySelectorAll(".filter-btn").forEach(button => {
 
     button.addEventListener("click", () => {
@@ -379,13 +357,9 @@ function renderBookings(bookings) {
                 <h3>${escapeHTML(booking.name || "No name")}</h3>
 
                 <p><strong>Phone:</strong> ${escapeHTML(booking.phone)}</p>
-
                 <p><strong>Service:</strong> ${escapeHTML(booking.service)}</p>
-
                 <p><strong>Appointment Date:</strong> ${escapeHTML(booking.date)}</p>
-
                 <p><strong>Status:</strong> ${escapeHTML(status)}</p>
-
                 <p><strong>Message:</strong> ${escapeHTML(booking.message || "-")}</p>
 
                 <h4>Measurements</h4>
@@ -414,6 +388,12 @@ function renderBookings(bookings) {
                         WhatsApp
                     </button>
 
+                    <button
+                        style="background:#c62828;"
+                        onclick="deleteBooking('${escapeHTML(booking.id)}')">
+                        Delete
+                    </button>
+
                 </div>
 
             </div>
@@ -426,7 +406,6 @@ function renderBookings(bookings) {
 window.updateBookingStatus = async function (bookingId, status) {
 
     try {
-
         await updateDoc(doc(db, "bookings", bookingId), {
             status: status
         });
@@ -434,10 +413,40 @@ window.updateBookingStatus = async function (bookingId, status) {
         alert("Booking " + status + " successfully!");
 
     } catch (error) {
-
         console.error(error);
-
         alert("Unable to update booking status.");
+    }
+};
+
+// DELETE BOOKING
+window.deleteBooking = async function (bookingId) {
+
+    const booking = allBookings.find(item => item.id === bookingId);
+
+    if (!booking) {
+        alert("Booking not found.");
+        return;
+    }
+
+    const confirmed = confirm(
+        `Are you sure you want to delete the booking of ${booking.name || "this customer"}?\n\nThis action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+
+        await deleteDoc(doc(db, "bookings", bookingId));
+
+        alert("Booking deleted successfully!");
+
+        // Firestore onSnapshot automatically refreshes the list.
+
+    } catch (error) {
+
+        console.error("Delete error:", error);
+
+        alert("Unable to delete booking. Check Firestore permissions.");
     }
 };
 
@@ -454,7 +463,7 @@ window.printBooking = function (bookingId) {
     const printWindow = window.open("", "_blank");
 
     if (!printWindow) {
-        alert("Please allow pop-ups to print the booking.");
+        alert("Please allow pop-ups to print.");
         return;
     }
 
@@ -484,56 +493,40 @@ window.printBooking = function (bookingId) {
         <html>
         <head>
             <title>Booking Details</title>
-
             <style>
                 body {
                     font-family: Arial, sans-serif;
                     padding: 30px;
                     color: #222;
                 }
-
                 h1, h2 {
                     text-align: center;
                 }
-
                 table {
                     width: 100%;
                     border-collapse: collapse;
                     margin-top: 25px;
                 }
-
                 th, td {
                     border: 1px solid #ccc;
                     padding: 12px;
                     text-align: left;
                 }
-
                 th {
                     width: 35%;
                     background: #f2f2f2;
                 }
-
                 @media print {
-                    button {
-                        display: none;
-                    }
+                    button { display: none; }
                 }
             </style>
-
         </head>
-
         <body>
-
             <h1>Sree Meenakshi Tailoring</h1>
-
             <h2>Customer Booking Details</h2>
-
             <table>${rows}</table>
-
             <p>Thank you for choosing us!</p>
-
             <button onclick="window.print()">Print Booking</button>
-
         </body>
         </html>
     `);
@@ -541,7 +534,7 @@ window.printBooking = function (bookingId) {
     printWindow.document.close();
 };
 
-// WHATSAPP CONTACT
+// WHATSAPP
 window.contactCustomer = function (bookingId) {
 
     const booking = allBookings.find(item => item.id === bookingId);
@@ -562,10 +555,7 @@ window.contactCustomer = function (bookingId) {
     window.open(url, "_blank");
 };
 
-// REFRESH BOOKINGS
+// REFRESH
 if (refreshButton) {
-
-    refreshButton.addEventListener("click", () => {
-        loadBookings();
-    });
+    refreshButton.addEventListener("click", loadBookings);
 }
