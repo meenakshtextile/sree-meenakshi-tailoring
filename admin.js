@@ -389,6 +389,7 @@ function renderBookings(bookings) {
                     </button>
 
                     <button
+                        type="button"
                         style="background:#c62828;"
                         onclick="deleteBooking('${escapeHTML(booking.id)}')">
                         Delete
@@ -440,13 +441,15 @@ window.deleteBooking = async function (bookingId) {
 
         alert("Booking deleted successfully!");
 
-        // Firestore onSnapshot automatically refreshes the list.
+        // onSnapshot automatically refreshes the list and statistics.
 
     } catch (error) {
 
         console.error("Delete error:", error);
 
-        alert("Unable to delete booking. Check Firestore permissions.");
+        alert(
+            "Unable to delete booking. Check Firestore permissions."
+        );
     }
 };
 
