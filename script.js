@@ -23,7 +23,6 @@ const WHATSAPP_NUMBER = "918608731929";
 let catalogue = [];
 let selectedModel = null;
 
-// Starter models used when the Firestore catalogue is empty.
 const starterModels = {
   "Blouse": [
     "Princess Cut", "Boat Neck", "Round Neck", "V-Neck",
@@ -107,53 +106,100 @@ const defaultMeasurements = {
     "Chest", "Waist", "Shoulder", "Sleeve",
     "Blouse Length", "Front Neck Depth", "Back Neck Depth"
   ],
+
   "Tops": [
     "Chest", "Waist", "Shoulder", "Sleeve",
     "Top Length", "Hip"
   ],
+
   "Kurti": [
     "Chest", "Waist", "Hip", "Shoulder",
     "Sleeve", "Kurti Length"
   ],
+
   "Lehenga": [
     "Waist", "Hip", "Lehenga Length"
   ],
+
   "Western Dress": [
     "Chest", "Waist", "Hip", "Shoulder",
     "Sleeve", "Dress Length"
   ],
+
   "Skirt": [
     "Waist", "Hip", "Skirt Length"
   ],
+
   "Pants": [
     "Waist", "Hip", "Thigh", "Length",
     "Inseam", "Bottom"
   ],
+
   "Kids Wear": [
     "Chest", "Waist", "Shoulder",
     "Sleeve", "Dress Length"
   ]
 };
 
-// Load models from Firestore.
+// Normalize category names.
+function normalizeCategory(category) {
+  return String(category || "").trim().toLowerCase();
+}
+
+// Load models from Firestore and fill missing categories.
 async function loadCatalogue() {
   try {
     const snapshot = await getDocs(collection(db, "dressCatalog"));
 
-    catalogue = snapshot.docs.map(document => ({
-      id: document.id,
-      ...document.data()
-    }));
+    catalogue = snapshot.docs.map(document => {
+      const data = document.data();
 
-    if (catalogue.length === 0) {
-      useStarterModels();
+      return {
+        id: document.id,
+        ...data,
+        category: String(data.category || "").trim(),
+        model: String(data.model || "").trim()
+      };
+    }).filter(item => item.category && item.model);
+
+    // Add starter models for categories missing from Firestore.
+    Object.entries(starterModels).forEach(([category, models]) => {
+      const categoryExists = catalogue.some(
+        item => normalizeCategory(item.category) === normalizeCategory(category)
+      );
+
+      if (!categoryExists) {
+        models.forEach(model => {
+          catalogue.push({
+            id: category + "-" + model,
+            category,
+            model,
+            imageUrl: "",
+            varieties: [...defaultVarieties],
+            measurements: [...(defaultMeasurements[category] || [])]
+          });
+        });
+      }
+    });
+
+    console.log("Dress catalogue loaded:", catalogue);
+
+    if (serviceSelect.value) {
+      showModels(serviceSelect.value);
     }
+
   } catch (error) {
     console.error("Catalogue loading error:", error);
+
     useStarterModels();
+
+    if (serviceSelect.value) {
+      showModels(serviceSelect.value);
+    }
   }
 }
 
+// Use all starter models.
 function useStarterModels() {
   catalogue = [];
 
@@ -164,14 +210,14 @@ function useStarterModels() {
         category,
         model,
         imageUrl: "",
-        varieties: defaultVarieties,
-        measurements: defaultMeasurements[category] || []
+        varieties: [...defaultVarieties],
+        measurements: [...(defaultMeasurements[category] || [])]
       });
     });
   });
 }
 
-// Show model cards for selected category.
+// Show models for selected category.
 function showModels(category) {
   modelCards.innerHTML = "";
   dressModel.innerHTML = '<option value="">Select a model</option>';
@@ -187,7 +233,9 @@ function showModels(category) {
 
   modelSection.hidden = false;
 
-  const models = catalogue.filter(item => item.category === category);
+  const models = catalogue.filter(
+    item => normalizeCategory(item.category) === normalizeCategory(category)
+  );
 
   if (models.length === 0) {
     modelCards.innerHTML = "<p>No models available in this category yet.</p>";
@@ -196,45 +244,58 @@ function showModels(category) {
 
   models.forEach((item, index) => {
     const card = document.createElement("button");
+
     card.type = "button";
     card.className = "model-card";
 
-    if (item.imageUrl) {
+    if (item.imageUrl && String(item.imageUrl).trim()) {
       const image = document.createElement("img");
+
       image.src = item.imageUrl;
       image.alt = item.model || "Dress model";
       image.loading = "lazy";
+
       image.onerror = () => {
         image.replaceWith(makePlaceholder());
       };
+
       card.appendChild(image);
+
     } else {
       card.appendChild(makePlaceholder());
     }
 
     const name = document.createElement("strong");
     name.textContent = item.model;
+
     card.appendChild(name);
 
-    card.addEventListener("click", () => selectModel(item, card));
+    card.addEventListener("click", () => {
+      selectModel(item, card);
+    });
 
     modelCards.appendChild(card);
 
     const option = document.createElement("option");
+
     option.value = String(index);
     option.textContent = item.model;
+
     dressModel.appendChild(option);
   });
 }
 
+// Model photo placeholder.
 function makePlaceholder() {
   const placeholder = document.createElement("div");
+
   placeholder.className = "model-placeholder";
   placeholder.textContent = "Model Photo";
+
   return placeholder;
 }
 
-// Select a model.
+// Select model.
 function selectModel(item, card) {
   selectedModel = item;
 
@@ -245,21 +306,24 @@ function selectModel(item, card) {
   card.classList.add("selected");
 
   const models = catalogue.filter(
-    model => model.category === item.category
+    model => normalizeCategory(model.category) === normalizeCategory(item.category)
   );
 
-  dressModel.value = String(models.findIndex(
-    model => model.id === item.id
-  ));
+  dressModel.value = String(
+    models.findIndex(model => model.id === item.id)
+  );
 
   showVarieties(item);
   showMeasurements(item);
 }
 
-// Select from model dropdown.
+// Select model using dropdown.
 dressModel.addEventListener("change", () => {
   const category = serviceSelect.value;
-  const models = catalogue.filter(item => item.category === category);
+
+  const models = catalogue.filter(
+    item => normalizeCategory(item.category) === normalizeCategory(category)
+  );
 
   const item = models[Number(dressModel.value)];
 
@@ -271,6 +335,7 @@ dressModel.addEventListener("change", () => {
   }
 
   const cards = document.querySelectorAll(".model-card");
+
   cards.forEach(card => card.classList.remove("selected"));
 
   const selectedCard = cards[Number(dressModel.value)];
@@ -280,6 +345,7 @@ dressModel.addEventListener("change", () => {
   }
 
   selectedModel = item;
+
   showVarieties(item);
   showMeasurements(item);
 });
@@ -287,19 +353,23 @@ dressModel.addEventListener("change", () => {
 // Show design varieties.
 function showVarieties(item) {
   varietySection.hidden = false;
+
   dressVariety.innerHTML = '<option value="">Select a variety</option>';
 
-  const varieties = Array.isArray(item.varieties) && item.varieties.length
-    ? item.varieties
-    : defaultVarieties;
+  const varieties =
+    Array.isArray(item.varieties) && item.varieties.length
+      ? item.varieties
+      : defaultVarieties;
 
   document.getElementById("varietyHeading").textContent =
     item.model + " - Choose Variety";
 
   varieties.forEach(variety => {
     const option = document.createElement("option");
+
     option.value = variety;
     option.textContent = variety;
+
     dressVariety.appendChild(option);
   });
 }
@@ -307,20 +377,30 @@ function showVarieties(item) {
 // Show measurement fields.
 function showMeasurements(item) {
   measurementSection.hidden = false;
+
   measurementFields.innerHTML = "";
 
-  const fields = Array.isArray(item.measurements) && item.measurements.length
-    ? item.measurements
-    : defaultMeasurements[item.category] || [];
+  const fields =
+    Array.isArray(item.measurements) && item.measurements.length
+      ? item.measurements
+      : defaultMeasurements[item.category] || [];
 
   document.getElementById("measurementTitle").textContent =
     item.model + " Measurements (inches)";
 
+  if (fields.length === 0) {
+    measurementFields.innerHTML =
+      "<p>Measurement fields are not configured for this category.</p>";
+    return;
+  }
+
   fields.forEach(field => {
     const wrapper = document.createElement("label");
+
     wrapper.textContent = field;
 
     const input = document.createElement("input");
+
     input.type = "number";
     input.step = "0.1";
     input.min = "0";
@@ -339,7 +419,8 @@ serviceSelect.addEventListener("change", () => {
 
 // WhatsApp helper.
 function openWhatsApp(message) {
-  const url = "https://wa.me/" + WHATSAPP_NUMBER +
+  const url =
+    "https://wa.me/" + WHATSAPP_NUMBER +
     "?text=" + encodeURIComponent(message);
 
   window.open(url, "_blank");
@@ -349,11 +430,19 @@ function openWhatsApp(message) {
 bookingForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  const customerName = document.getElementById("customerName").value.trim();
-  const customerPhone = document.getElementById("customerPhone").value.trim();
+  const customerName =
+    document.getElementById("customerName").value.trim();
+
+  const customerPhone =
+    document.getElementById("customerPhone").value.trim();
+
   const service = serviceSelect.value;
-  const bookingDate = document.getElementById("bookingDate").value;
-  const customerMessage = document.getElementById("customerMessage").value.trim();
+
+  const bookingDate =
+    document.getElementById("bookingDate").value;
+
+  const customerMessage =
+    document.getElementById("customerMessage").value.trim();
 
   if (!/^[0-9]{10}$/.test(customerPhone)) {
     alert("Please enter a valid 10-digit mobile number.");
@@ -373,9 +462,7 @@ bookingForm.addEventListener("submit", async event => {
   const measurements = {};
 
   document.querySelectorAll("[data-measurement]").forEach(input => {
-    if (input.value.trim() !== "") {
-      measurements[input.dataset.measurement] = input.value.trim();
-    }
+    measurements[input.dataset.measurement] = input.value.trim();
   });
 
   const booking = {
@@ -404,13 +491,15 @@ Date: ${bookingDate}
 
 Measurements:
 ${Object.entries(measurements)
-  .map(([key, value]) => key + ": " + value + " inches")
+  .map(([key, value]) => key + ": " + (value || "Not provided") + " inches")
   .join("\n")}
 
 Requirements: ${customerMessage}
 `;
 
-  const submitButton = bookingForm.querySelector('button[type="submit"]');
+  const submitButton =
+    bookingForm.querySelector('button[type="submit"]');
+
   submitButton.disabled = true;
   submitButton.textContent = "Submitting...";
 
@@ -420,6 +509,7 @@ Requirements: ${customerMessage}
     alert("Your booking has been submitted successfully!");
 
     bookingForm.reset();
+
     selectedModel = null;
     modelSection.hidden = true;
     varietySection.hidden = true;
@@ -429,7 +519,9 @@ Requirements: ${customerMessage}
 
   } catch (error) {
     console.error("Booking error:", error);
+
     alert("Booking failed. Please try again or contact our shop.");
+
   } finally {
     submitButton.disabled = false;
     submitButton.textContent = "Submit Booking";
@@ -438,17 +530,21 @@ Requirements: ${customerMessage}
 
 // WhatsApp button in contact section.
 window.bookNow = function () {
-  openWhatsApp("Hello Sree Meenakshi Tailoring. I would like to enquire about stitching.");
+  openWhatsApp(
+    "Hello Sree Meenakshi Tailoring. I would like to enquire about stitching."
+  );
 };
 
 // Set minimum booking date to today.
 const dateInput = document.getElementById("bookingDate");
+
 const today = new Date();
+
 const localDate = new Date(
   today.getTime() - today.getTimezoneOffset() * 60000
 ).toISOString().split("T")[0];
 
 dateInput.min = localDate;
 
-// Start catalogue loading.
+// Load catalogue.
 loadCatalogue();
