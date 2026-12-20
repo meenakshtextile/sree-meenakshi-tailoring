@@ -49,9 +49,6 @@ let unsubscribeCatalogue = null;
 let allBookings = [];
 let allCatalogue = [];
 
-// WHATSAPP NUMBER
-const WHATSAPP_NUMBER = "918608731929";
-
 // STARTER CATALOGUE
 const starterModels = {
   "Blouse": [
@@ -386,6 +383,14 @@ function displayBookings() {
       contactCustomer(booking);
     });
 
+    // PRINT ORDER BUTTON
+    const printButton = document.createElement("button");
+    printButton.type = "button";
+    printButton.textContent = "Print Order";
+    printButton.addEventListener("click", () => {
+      printBooking(booking);
+    });
+
     // DELETE ORDER BUTTON
     const deleteOrderButton = document.createElement("button");
     deleteOrderButton.type = "button";
@@ -417,6 +422,7 @@ function displayBookings() {
       acceptButton,
       rejectButton,
       whatsappButton,
+      printButton,
       deleteOrderButton
     );
 
@@ -474,6 +480,178 @@ function contactCustomer(booking) {
     "?text=" + encodeURIComponent(message);
 
   window.open(url, "_blank");
+}
+
+// PRINT CUSTOMER ORDER
+function printBooking(booking) {
+
+  const printWindow = window.open("", "_blank", "width=800,height=900");
+
+  if (!printWindow) {
+    alert("Please allow pop-ups to print the order.");
+    return;
+  }
+
+  function safe(value) {
+    return String(value ?? "-").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  const measurements = booking.measurements || {};
+
+  let measurementRows = "";
+
+  Object.entries(measurements).forEach(([key, value]) => {
+    measurementRows += `
+      <tr>
+        <td>${safe(key)}</td>
+        <td>${safe(value)} inches</td>
+      </tr>
+    `;
+  });
+
+  if (!measurementRows) {
+    measurementRows = `
+      <tr>
+        <td colspan="2">No measurements entered</td>
+      </tr>
+    `;
+  }
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Customer Order - Sree Meenakshi Tailoring</title>
+
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          padding: 30px;
+          color: #333;
+        }
+
+        h1 {
+          text-align: center;
+          color: #781d40;
+        }
+
+        h2 {
+          color: #781d40;
+          border-bottom: 1px solid #ddd;
+          padding-bottom: 8px;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 20px;
+        }
+
+        td, th {
+          border: 1px solid #ccc;
+          padding: 10px;
+          text-align: left;
+        }
+
+        .footer {
+          text-align: center;
+          margin-top: 40px;
+        }
+
+        @media print {
+          body {
+            padding: 10px;
+          }
+        }
+      </style>
+    </head>
+
+    <body>
+
+      <h1>Sree Meenakshi Tailoring</h1>
+
+      <p style="text-align:center">
+        Customer Order Details
+      </p>
+
+      <h2>Customer Information</h2>
+
+      <table>
+        <tr>
+          <td>Customer Name</td>
+          <td>${safe(booking.customerName)}</td>
+        </tr>
+
+        <tr>
+          <td>Phone Number</td>
+          <td>${safe(booking.customerPhone)}</td>
+        </tr>
+
+        <tr>
+          <td>Booking Date</td>
+          <td>${safe(booking.bookingDate)}</td>
+        </tr>
+
+        <tr>
+          <td>Order Status</td>
+          <td>${safe(booking.status || "Pending")}</td>
+        </tr>
+      </table>
+
+      <h2>Dress Details</h2>
+
+      <table>
+        <tr>
+          <td>Category</td>
+          <td>${safe(booking.service)}</td>
+        </tr>
+
+        <tr>
+          <td>Model</td>
+          <td>${safe(booking.model)}</td>
+        </tr>
+
+        <tr>
+          <td>Variety</td>
+          <td>${safe(booking.variety)}</td>
+        </tr>
+      </table>
+
+      <h2>Measurements</h2>
+
+      <table>
+        <tr>
+          <th>Measurement</th>
+          <th>Size</th>
+        </tr>
+
+        ${measurementRows}
+      </table>
+
+      <h2>Customer Requirements</h2>
+
+      <p>${safe(booking.customerMessage)}</p>
+
+      <div class="footer">
+        <p>Thank you for choosing Sree Meenakshi Tailoring!</p>
+      </div>
+
+    </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+
+  printWindow.onload = () => {
+    printWindow.focus();
+    printWindow.print();
+  };
 }
 
 // CATALOGUE LISTENER
