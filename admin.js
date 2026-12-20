@@ -30,11 +30,40 @@ const pendingCount = document.getElementById("pendingCount");
 const acceptedCount = document.getElementById("acceptedCount");
 const rejectedCount = document.getElementById("rejectedCount");
 
+// NEW ANALYTICS ELEMENTS
+const todayCount = document.getElementById("todayCount");
+const monthlyCount = document.getElementById("monthlyCount");
+const popularService = document.getElementById("popularService");
+
 const filterButtons = document.querySelectorAll(".filter-btn");
 
 let unsubscribeBookings = null;
 let allBookings = [];
 let currentFilter = "All";
+
+
+// INDIA DATE HELPER
+function getIndiaDate(timestamp) {
+
+    if (!timestamp) return null;
+
+    let date;
+
+    if (typeof timestamp.toDate === "function") {
+        date = timestamp.toDate();
+    } else if (timestamp instanceof Date) {
+        date = timestamp;
+    } else {
+        return null;
+    }
+
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).format(date);
+}
 
 
 // ADMIN LOGIN
@@ -160,9 +189,10 @@ function loadBookings() {
 }
 
 
-// UPDATE STATISTICS
+// UPDATE ALL STATISTICS
 function updateStatistics() {
 
+    // EXISTING STATISTICS
     totalCount.textContent = allBookings.length;
 
     pendingCount.textContent =
@@ -173,6 +203,68 @@ function updateStatistics() {
 
     rejectedCount.textContent =
         allBookings.filter(b => b.status === "Rejected").length;
+
+
+    // CURRENT INDIA DATE
+    const now = new Date();
+
+    const today = getIndiaDate(now);
+
+    const month = today.substring(0, 7);
+
+
+    // TODAY'S BOOKINGS
+    const todayBookings = allBookings.filter(booking => {
+
+        return getIndiaDate(booking.createdAt) === today;
+
+    });
+
+    todayCount.textContent = todayBookings.length;
+
+
+    // THIS MONTH'S BOOKINGS
+    const monthBookings = allBookings.filter(booking => {
+
+        const bookingDate = getIndiaDate(booking.createdAt);
+
+        return bookingDate && bookingDate.startsWith(month);
+
+    });
+
+    monthlyCount.textContent = monthBookings.length;
+
+
+    // MOST POPULAR SERVICE
+    const serviceCounts = {};
+
+    allBookings.forEach(booking => {
+
+        const service = String(booking.service || "").trim();
+
+        if (service) {
+
+            serviceCounts[service] =
+                (serviceCounts[service] || 0) + 1;
+
+        }
+
+    });
+
+    const services = Object.entries(serviceCounts);
+
+    if (services.length === 0) {
+
+        popularService.textContent = "-";
+
+    } else {
+
+        services.sort((a, b) => b[1] - a[1]);
+
+        popularService.textContent =
+            services[0][0] + " (" + services[0][1] + ")";
+
+    }
 
 }
 
