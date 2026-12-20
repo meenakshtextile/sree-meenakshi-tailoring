@@ -177,7 +177,8 @@ loginForm.addEventListener("submit", async event => {
     await signInWithEmailAndPassword(auth, email, password);
   } catch (error) {
     console.error("Login error:", error);
-    loginError.textContent = "Login failed. Please check your email and password.";
+    loginError.textContent =
+      "Login failed. Please check your email and password.";
   }
 });
 
@@ -206,7 +207,8 @@ onAuthStateChanged(auth, async user => {
 
   } catch (error) {
     console.error("Admin verification error:", error);
-    loginError.textContent = "Unable to verify admin access. Check Firestore rules.";
+    loginError.textContent =
+      "Unable to verify admin access. Check Firestore rules.";
     await signOut(auth);
     showLogin();
   }
@@ -261,7 +263,8 @@ function startBookingListener() {
     },
     error => {
       console.error("Booking listener error:", error);
-      bookingsList.textContent = "Unable to load bookings. Check Firestore rules.";
+      bookingsList.textContent =
+        "Unable to load bookings. Check Firestore rules.";
     }
   );
 }
@@ -326,7 +329,7 @@ function displayBookings() {
 
     const measurements = booking.measurements || {};
 
-    // Support older booking documents.
+    // SUPPORT OLDER BOOKING DOCUMENTS
     if (Object.keys(measurements).length === 0) {
       [
         "chest", "waist", "shoulder", "sleeve",
@@ -351,13 +354,15 @@ function displayBookings() {
     addText(card, "Customer Requirements: ", booking.customerMessage);
 
     const status = document.createElement("p");
-    status.textContent = "Current Status: " + (booking.status || "Pending");
+    status.textContent =
+      "Current Status: " + (booking.status || "Pending");
     status.className = "booking-status";
     card.appendChild(status);
 
     const actions = document.createElement("div");
     actions.className = "booking-actions";
 
+    // ACCEPT BUTTON
     const acceptButton = document.createElement("button");
     acceptButton.type = "button";
     acceptButton.textContent = "Accept";
@@ -365,6 +370,7 @@ function displayBookings() {
       changeBookingStatus(booking.id, "Accepted");
     });
 
+    // REJECT BUTTON
     const rejectButton = document.createElement("button");
     rejectButton.type = "button";
     rejectButton.textContent = "Reject";
@@ -372,6 +378,7 @@ function displayBookings() {
       changeBookingStatus(booking.id, "Rejected");
     });
 
+    // WHATSAPP BUTTON
     const whatsappButton = document.createElement("button");
     whatsappButton.type = "button";
     whatsappButton.textContent = "WhatsApp Customer";
@@ -379,9 +386,41 @@ function displayBookings() {
       contactCustomer(booking);
     });
 
-    actions.append(acceptButton, rejectButton, whatsappButton);
-    card.appendChild(actions);
+    // DELETE ORDER BUTTON
+    const deleteOrderButton = document.createElement("button");
+    deleteOrderButton.type = "button";
+    deleteOrderButton.textContent = "Delete Order";
+    deleteOrderButton.className = "danger-button";
 
+    deleteOrderButton.addEventListener("click", async () => {
+      const confirmDelete = confirm(
+        "Are you sure you want to permanently delete this customer order?"
+      );
+
+      if (!confirmDelete) return;
+
+      deleteOrderButton.disabled = true;
+      deleteOrderButton.textContent = "Deleting...";
+
+      try {
+        await deleteDoc(doc(db, "bookings", booking.id));
+        alert("Order deleted successfully.");
+      } catch (error) {
+        console.error("Order delete error:", error);
+        alert("Unable to delete order. Check Firestore rules.");
+        deleteOrderButton.disabled = false;
+        deleteOrderButton.textContent = "Delete Order";
+      }
+    });
+
+    actions.append(
+      acceptButton,
+      rejectButton,
+      whatsappButton,
+      deleteOrderButton
+    );
+
+    card.appendChild(actions);
     bookingsList.appendChild(card);
   });
 }
@@ -389,8 +428,14 @@ function displayBookings() {
 function addText(parent, label, value) {
   const paragraph = document.createElement("p");
   const strong = document.createElement("strong");
+
   strong.textContent = label;
-  paragraph.append(strong, document.createTextNode(value || "-"));
+
+  paragraph.append(
+    strong,
+    document.createTextNode(value || "-")
+  );
+
   parent.appendChild(paragraph);
 }
 
@@ -402,6 +447,7 @@ async function changeBookingStatus(id, status) {
     });
 
     alert("Booking " + status.toLowerCase() + " successfully.");
+
   } catch (error) {
     console.error("Status update error:", error);
     alert("Unable to update booking. Check Firestore rules.");
@@ -446,7 +492,8 @@ function startCatalogueListener() {
     },
     error => {
       console.error("Catalogue listener error:", error);
-      catalogueList.textContent = "Unable to load catalogue. Check Firestore rules.";
+      catalogueList.textContent =
+        "Unable to load catalogue. Check Firestore rules.";
     }
   );
 }
@@ -456,7 +503,8 @@ function displayCatalogue() {
   catalogueList.innerHTML = "";
 
   if (allCatalogue.length === 0) {
-    catalogueList.textContent = "No models added yet. Install the starter catalogue or add a model.";
+    catalogueList.textContent =
+      "No models added yet. Install the starter catalogue or add a model.";
     return;
   }
 
@@ -468,9 +516,11 @@ function displayCatalogue() {
       const image = document.createElement("img");
       image.src = item.imageUrl;
       image.alt = item.model || "Dress model";
+
       image.onerror = () => {
         image.alt = "Image could not be loaded";
       };
+
       card.appendChild(image);
     }
 
@@ -492,12 +542,14 @@ function displayCatalogue() {
       Array.isArray(item.measurements) ? item.measurements.join(", ") : ""
     );
 
+    // EDIT MODEL BUTTON
     const editButton = document.createElement("button");
     editButton.type = "button";
     editButton.textContent = "Edit";
     editButton.className = "edit-button";
     editButton.addEventListener("click", () => editCatalogueItem(item));
 
+    // DELETE MODEL BUTTON
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.textContent = "Delete";
@@ -544,11 +596,13 @@ catalogueForm.addEventListener("submit", async event => {
     if (id) {
       await updateDoc(doc(db, "dressCatalog", id), modelData);
       alert("Model updated successfully.");
+
     } else {
       await addDoc(collection(db, "dressCatalog"), {
         ...modelData,
         createdAt: serverTimestamp()
       });
+
       alert("New model added successfully.");
     }
 
@@ -557,6 +611,7 @@ catalogueForm.addEventListener("submit", async event => {
   } catch (error) {
     console.error("Catalogue save error:", error);
     alert("Unable to save model. Check Firestore rules.");
+
   } finally {
     saveCatalogueButton.disabled = false;
   }
@@ -604,6 +659,7 @@ async function deleteCatalogueItem(item) {
   try {
     await deleteDoc(doc(db, "dressCatalog", item.id));
     alert("Model deleted successfully.");
+
   } catch (error) {
     console.error("Delete error:", error);
     alert("Unable to delete model. Check Firestore rules.");
@@ -614,6 +670,7 @@ async function deleteCatalogueItem(item) {
 function resetCatalogueForm() {
   catalogueForm.reset();
   catalogueId.value = "";
+
   catalogueFormTitle.textContent = "Add New Model";
   saveCatalogueButton.textContent = "Save Model";
   cancelEditButton.hidden = true;
@@ -664,6 +721,7 @@ installStarterButton.addEventListener("click", async () => {
   } catch (error) {
     console.error("Starter catalogue error:", error);
     alert("Installation failed. Check Firestore rules before trying again.");
+
   } finally {
     installStarterButton.disabled = false;
     installStarterButton.textContent = "Install Starter Model Catalogue";
