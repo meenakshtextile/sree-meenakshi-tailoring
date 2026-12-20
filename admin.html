@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -46,6 +47,7 @@
     <!-- ADMIN DASHBOARD -->
     <section id="dashboardSection" hidden>
 
+        <!-- HEADER -->
         <header class="dashboard-header">
 
             <div>
@@ -83,12 +85,28 @@
                 <p id="rejectedCount">0</p>
             </div>
 
+            <div class="stat-card">
+                <h3>Today's Bookings</h3>
+                <p id="todayCount">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>This Month</h3>
+                <p id="monthlyCount">0</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Popular Service</h3>
+                <p id="popularService">-</p>
+            </div>
+
         </div>
 
 
         <!-- CUSTOMER BOOKINGS -->
         <h2>Customer Bookings</h2>
 
+        <!-- BOOKING FILTERS -->
         <div class="filter-container">
 
             <button class="filter-btn active" data-filter="All">
@@ -109,10 +127,14 @@
 
         </div>
 
+
+        <!-- REFRESH BOOKINGS -->
         <button id="refreshButton">
             Refresh Bookings
         </button>
 
+
+        <!-- BOOKINGS LIST -->
         <div id="bookingsList">
             Loading bookings...
         </div>
@@ -120,6 +142,7 @@
     </section>
 
 
+    <!-- FIREBASE ADMIN JAVASCRIPT -->
     <script type="module" src="admin.js"></script>
 
 </body>
