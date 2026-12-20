@@ -1,285 +1,319 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sree Meenakshi Tailoring | Melur</title>
+  <meta name="description" content="Sree Meenakshi Tailoring offers blouse stitching, designer blouses, lehenga, tops and custom tailoring in Melur.">
+  <link rel="stylesheet" href="style.css">
 
-    <title>Sree Meenakshi Tailoring | Melur</title>
+  <style>
+    #modelSection[hidden], #measurementSection[hidden],
+    #varietySection[hidden] {
+      display: none !important;
+    }
 
-    <meta name="description"
-        content="Sree Meenakshi Tailoring offers blouse stitching, designer blouses, lehenga, tops and custom tailoring in Melur.">
+    #modelSection, #measurementSection, #varietySection {
+      width: 100%;
+      margin: 15px 0;
+    }
 
-    <link rel="stylesheet" href="style.css">
+    #modelCards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(145px,1fr));
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .model-card {
+      border: 1px solid #e5cbd7;
+      border-radius: 12px;
+      padding: 10px;
+      background: #fff;
+      cursor: pointer;
+      text-align: center;
+      color: #40152b;
+    }
+
+    .model-card.selected {
+      outline: 3px solid #9d426e;
+      background: #fff5fa;
+    }
+
+    .model-card img {
+      width: 100%;
+      height: 165px;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .model-placeholder {
+      height: 165px;
+      display: grid;
+      place-items: center;
+      background: #f4e8ee;
+      border-radius: 8px;
+      color: #7d5267;
+      font-size: 13px;
+    }
+
+    .model-card strong {
+      display: block;
+      margin-top: 8px;
+    }
+
+    #measurementFields {
+      display: grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 12px;
+    }
+
+    #measurementFields label {
+      display: block;
+      font-size: 14px;
+    }
+
+    #measurementFields input {
+      width: 100%;
+      margin-top: 5px;
+    }
+
+    #varietySection select,
+    #modelSection select {
+      width: 100%;
+    }
+
+    @media(max-width:600px) {
+      #measurementFields {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-    <!-- HEADER -->
-    <header class="header">
+  <header class="header">
+    <a href="#home" class="logo">
+      Sree Meenakshi <span>TAILORING</span>
+    </a>
 
-        <a href="#home" class="logo">
-            Sree Meenakshi
-            <span>TAILORING</span>
-        </a>
+    <nav class="navbar">
+      <a href="#home">Home</a>
+      <a href="#about">About</a>
+      <a href="#services">Services</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#booking">Booking</a>
+      <a href="#contact">Contact</a>
+    </nav>
 
-        <nav class="navbar">
-            <a href="#home">Home</a>
-            <a href="#about">About</a>
-            <a href="#services">Services</a>
-            <a href="#gallery">Gallery</a>
-            <a href="#booking">Booking</a>
-            <a href="#contact">Contact</a>
-        </nav>
+    <a href="#booking" class="nav-button">Book Now</a>
+  </header>
 
-        <a href="#booking" class="nav-button">Book Now</a>
+  <section class="hero" id="home">
+    <div class="hero-content">
+      <p class="small-title">WELCOME TO OUR BOUTIQUE</p>
+      <h1>Beautiful Stitching.<br>Perfect Fitting.</h1>
+      <p class="hero-description">
+        Bringing your fashion dreams to life with beautiful designs and perfect stitching.
+      </p>
+      <a href="#services" class="main-button">Explore Services</a>
+    </div>
 
-    </header>
+    <div class="hero-decoration">
+      <span>✿</span>
+      <h2>Elegance in Every Stitch</h2>
+      <p>Made with love and care</p>
+    </div>
+  </section>
 
+  <section class="about section" id="about">
+    <p class="small-title">ABOUT OUR SHOP</p>
+    <h2>Welcome to Sree Meenakshi Tailoring</h2>
+    <p>
+      We offer beautiful tailoring services with attention to detail,
+      comfortable fitting and elegant designs. Your style and satisfaction are our priority.
+    </p>
+  </section>
 
-    <!-- HERO -->
-    <section class="hero" id="home">
+  <section class="services section" id="services">
+    <p class="small-title">WHAT WE OFFER</p>
+    <h2>Our Tailoring Services</h2>
 
-        <div class="hero-content">
+    <div class="service-container">
 
-            <p class="small-title">WELCOME TO OUR BOUTIQUE</p>
+      <div class="service-card">
+        <div class="service-icon">✿</div>
+        <h3>Blouse Stitching</h3>
+        <p>Simple, lining, designer and bridal blouse stitching.</p>
+      </div>
 
-            <h1>
-                Beautiful Stitching.<br>
-                Perfect Fitting.
-            </h1>
+      <div class="service-card">
+        <div class="service-icon">❀</div>
+        <h3>Lehenga & Skirts</h3>
+        <p>Beautiful custom lehenga and skirt stitching.</p>
+      </div>
 
-            <p class="hero-description">
-                Bringing your fashion dreams to life with
-                beautiful designs and perfect stitching.
-            </p>
+      <div class="service-card">
+        <div class="service-icon">✧</div>
+        <h3>Tops & Kurtis</h3>
+        <p>Traditional and fashionable designs.</p>
+      </div>
 
-            <a href="#services" class="main-button">
-                Explore Services
-            </a>
+      <div class="service-card">
+        <div class="service-icon">❁</div>
+        <h3>Western Dresses</h3>
+        <p>Modern dresses, gowns and jumpsuits.</p>
+      </div>
 
-        </div>
+      <div class="service-card">
+        <div class="service-icon">♕</div>
+        <h3>Bottom Wear</h3>
+        <p>Palazzo, pants, salwar and more.</p>
+      </div>
 
-        <div class="hero-decoration">
-            <span>✿</span>
-            <h2>Elegance in Every Stitch</h2>
-            <p>Made with love and care</p>
-        </div>
+      <div class="service-card">
+        <div class="service-icon">♡</div>
+        <h3>Kids Wear</h3>
+        <p>Custom stitching for children.</p>
+      </div>
 
-    </section>
+    </div>
+  </section>
 
+  <section class="gallery section" id="gallery">
+    <p class="small-title">OUR COLLECTION</p>
+    <h2>Design Gallery</h2>
+    <p>Explore our tailoring collections.</p>
 
-    <!-- ABOUT -->
-    <section class="about section" id="about">
+    <div class="gallery-container">
+      <div class="gallery-card">
+        <img src="normal-blouse.jpg.jpg" alt="Normal Blouse">
+        <h3>Normal Blouse</h3>
+      </div>
 
-        <p class="small-title">ABOUT OUR SHOP</p>
+      <div class="gallery-card">
+        <img src="model-blouse.jpg.jpg" alt="Designer Blouse">
+        <h3>Designer Blouse</h3>
+      </div>
 
-        <h2>Welcome to Sree Meenakshi Tailoring</h2>
+      <div class="gallery-card">
+        <img src="Blouse designs_latest blouse designs_trending.jpg" alt="Wedding Blouse">
+        <h3>Wedding Blouse</h3>
+      </div>
 
+      <div class="gallery-card">
+        <img src="lining-blouse.jpg.jpg" alt="Lining Blouse">
+        <h3>Lining Blouse</h3>
+      </div>
+
+      <div class="gallery-card">
+        <img src="lehenga.jpg.jpg" alt="Lehenga">
+        <h3>Lehenga</h3>
+      </div>
+
+      <div class="gallery-card">
+        <img src="tops.jpg.jpg" alt="Tops and Kurtis">
+        <h3>Tops & Kurtis</h3>
+      </div>
+    </div>
+  </section>
+
+  <section class="booking section" id="booking">
+    <h2>Book Your Stitching</h2>
+    <p>Choose a design, provide your measurements and submit your booking.</p>
+
+    <form id="bookingForm">
+
+      <input type="text" id="customerName"
+        placeholder="Your Name" required>
+
+      <input type="tel" id="customerPhone"
+        placeholder="Mobile Number"
+        pattern="[0-9]{10}" maxlength="10" required>
+
+      <select id="service" required>
+        <option value="">Select Stitching Category</option>
+        <option value="Blouse">Blouse (Normal / Lining / Model / Wedding)</option>
+        <option value="Tops">Tops</option>
+        <option value="Kurti">Kurti & Chudidar</option>
+        <option value="Lehenga">Lehenga</option>
+        <option value="Western Dress">Western Dresses & Gowns</option>
+        <option value="Skirt">Skirts</option>
+        <option value="Pants">Pants & Bottom Wear</option>
+        <option value="Kids Wear">Kids Wear</option>
+        <option value="Other">Other Custom Stitching</option>
+      </select>
+
+      <div id="modelSection" hidden>
+        <h3>Choose a Design Model</h3>
+        <p>Tap a model photo or name to select it.</p>
+
+        <div id="modelCards"></div>
+
+        <label for="dressModel">Selected Model</label>
+        <select id="dressModel">
+          <option value="">Select a model above</option>
+        </select>
+      </div>
+
+      <div id="varietySection" hidden>
+        <h3 id="varietyHeading">Choose Design Variety</h3>
+        <select id="dressVariety">
+          <option value="">Select a variety</option>
+        </select>
+      </div>
+
+      <input type="date" id="bookingDate" required>
+
+      <div id="measurementSection" hidden>
+        <h3 id="measurementTitle">Dress Measurements (inches)</h3>
         <p>
-            We offer beautiful tailoring services with attention
-            to detail, comfortable fitting and elegant designs.
-            Your style and satisfaction are our priority.
+          Enter body measurements in inches.
+          The tailor will confirm fitting before stitching.
         </p>
 
-    </section>
+        <div id="measurementFields"></div>
+      </div>
 
+      <textarea id="customerMessage"
+        placeholder="Enter your requirements"></textarea>
 
-    <!-- SERVICES -->
-    <section class="services section" id="services">
+      <button type="submit" class="main-button">
+        Submit Booking
+      </button>
 
-        <p class="small-title">WHAT WE OFFER</p>
+    </form>
+  </section>
 
-        <h2>Our Tailoring Services</h2>
+  <section class="contact section" id="contact">
+    <p class="small-title">GET IN TOUCH</p>
+    <h2>Contact Us</h2>
 
-        <div class="service-container">
+    <p><strong>Shop:</strong> Sree Meenakshi Tailoring</p>
 
-            <div class="service-card">
-                <div class="service-icon">✿</div>
-                <h3>Normal Blouse</h3>
-                <p>Simple and elegant blouse stitching.</p>
-            </div>
+    <p>
+      <strong>Location:</strong>
+      Sree Meenakshi Tailoring Shop, 28QR+GGX 20/2
+      Avellanathanpatti, Melur, Tamil Nadu 625106
+    </p>
 
-            <div class="service-card">
-                <div class="service-icon">❀</div>
-                <h3>Lining Blouse</h3>
-                <p>Comfortable and beautiful fitting.</p>
-            </div>
+    <p><strong>Phone:</strong> 8608731929</p>
 
-            <div class="service-card">
-                <div class="service-icon">✧</div>
-                <h3>Model Blouse</h3>
-                <p>Trendy and fashionable blouse designs.</p>
-            </div>
+    <button class="main-button" onclick="bookNow()">
+      WhatsApp Booking
+    </button>
+  </section>
 
-            <div class="service-card">
-                <div class="service-icon">❁</div>
-                <h3>Wedding Blouse</h3>
-                <p>Special designs for special occasions.</p>
-            </div>
+  <footer>
+    <h3>Sree Meenakshi Tailoring</h3>
+    <p>Elegance in Every Stitch.</p>
+    <p>© 2026 Sree Meenakshi Tailoring. All Rights Reserved.</p>
+  </footer>
 
-            <div class="service-card">
-                <div class="service-icon">♕</div>
-                <h3>Lehenga</h3>
-                <p>Beautiful custom lehenga stitching.</p>
-            </div>
+  <script type="module" src="script.js"></script>
 
-            <div class="service-card">
-                <div class="service-icon">♡</div>
-                <h3>Tops & Kurtis</h3>
-                <p>Custom stitching for your style.</p>
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- GALLERY -->
-    <section class="gallery section" id="gallery">
-
-        <p class="small-title">OUR COLLECTION</p>
-
-        <h2>Design Gallery</h2>
-
-        <p>Explore our tailoring collections.</p>
-
-        <div class="gallery-container">
-
-            <div class="gallery-card">
-                <img src="normal-blouse.jpg.jpg" alt="Normal Blouse">
-                <h3>Normal Blouse</h3>
-            </div>
-
-            <div class="gallery-card">
-                <img src="model-blouse.jpg.jpg" alt="Designer Blouse">
-                <h3>Designer Blouse</h3>
-            </div>
-
-            <div class="gallery-card">
-                <img src="Blouse designs_latest blouse designs_trending.jpg" alt="Wedding Blouse">
-                <h3>Wedding Blouse</h3>
-            </div>
-
-            <div class="gallery-card">
-                <img src="lining-blouse.jpg.jpg" alt="Lining Blouse">
-                <h3>Lining Blouse</h3>
-            </div>
-
-            <div class="gallery-card">
-                <img src="lehenga.jpg.jpg" alt="Lehenga">
-                <h3>Lehenga</h3>
-            </div>
-
-            <div class="gallery-card">
-                <img src="tops.jpg.jpg" alt="Tops and Kurtis">
-                <h3>Tops & Kurtis</h3>
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- BOOKING -->
-    <section class="booking section" id="booking">
-
-        <h2>Book Your Stitching</h2>
-
-        <p>Give us your details. We will contact you shortly.</p>
-
-        <form id="bookingForm">
-
-            <input type="text"
-                id="customerName"
-                placeholder="Your Name"
-                required>
-
-            <input type="tel"
-                id="customerPhone"
-                placeholder="Mobile Number"
-                required>
-
-            <select id="service" required>
-
-                <option value="">Select Stitching Service</option>
-                <option>Normal Blouse</option>
-                <option>Lining Blouse</option>
-                <option>Model Blouse</option>
-                <option>Wedding Blouse</option>
-                <option>Lehenga</option>
-                <option>Tops & Kurtis</option>
-
-            </select>
-
-            <input type="date"
-                id="bookingDate"
-                required>
-
-            <h3 class="measurement-title">
-                Blouse Measurements (inches)
-            </h3>
-
-            <input type="number" id="chest"
-                placeholder="Chest">
-
-            <input type="number" id="waist"
-                placeholder="Waist">
-
-            <input type="number" id="shoulder"
-                placeholder="Shoulder">
-
-            <input type="number" id="sleeve"
-                placeholder="Sleeve Length">
-
-            <input type="number" id="blouseLength"
-                placeholder="Blouse Length">
-
-            <textarea id="customerMessage"
-                placeholder="Enter your requirements"></textarea>
-
-            <button type="submit" class="main-button">
-                Submit Booking
-            </button>
-
-        </form>
-
-    </section>
-
-
-    <!-- CONTACT -->
-    <section class="contact section" id="contact">
-
-        <p class="small-title">GET IN TOUCH</p>
-
-        <h2>Contact Us</h2>
-
-        <p><strong>Shop:</strong> Sree Meenakshi Tailoring</p>
-
-        <p><strong>Location:</strong>Sree Meenakshi Tailoring Shop, 28QR+GGX 20/2Avellanathanpatti, Melur, Tamil Nadu 625106 </p>
-
-        <p><strong>Phone:</strong> 8608731929</p>
-
-        <button class="main-button" onclick="bookNow()">
-            WhatsApp Booking
-        </button>
-
-    </section>
-
-
-    <!-- FOOTER -->
-    <footer>
-
-        <h3>Sree Meenakshi Tailoring</h3>
-
-        <p>Elegance in Every Stitch.</p>
-
-        <p>© 2026 Sree Meenakshi Tailoring. All Rights Reserved.</p>
-
-    </footer>
-
-
-   <script type="module" src="script.js"></script>
 </body>
 </html>

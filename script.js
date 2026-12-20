@@ -2,194 +2,453 @@
 import { db } from "./firebase.js";
 
 import {
-    collection,
-    addDoc,
-    serverTimestamp
+  collection,
+  addDoc,
+  getDocs,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
-// ===================================
-// WHATSAPP NUMBER
-// ===================================
+const bookingForm = document.getElementById("bookingForm");
+const serviceSelect = document.getElementById("service");
+const modelSection = document.getElementById("modelSection");
+const modelCards = document.getElementById("modelCards");
+const dressModel = document.getElementById("dressModel");
+const varietySection = document.getElementById("varietySection");
+const dressVariety = document.getElementById("dressVariety");
+const measurementSection = document.getElementById("measurementSection");
+const measurementFields = document.getElementById("measurementFields");
 
-const whatsappNumber = "918608731929";
+const WHATSAPP_NUMBER = "918608731929";
 
-// ===================================
-// GENERAL WHATSAPP ENQUIRY
-// ===================================
+let catalogue = [];
+let selectedModel = null;
 
-window.bookNow = function () {
+// Starter models used when the Firestore catalogue is empty.
+const starterModels = {
+  "Blouse": [
+    "Princess Cut", "Boat Neck", "Round Neck", "V-Neck",
+    "Sweetheart Neck", "Square Neck", "High Neck", "Collar Neck",
+    "Halter Neck", "Backless", "Deep Back Neck", "Keyhole",
+    "U-Neck", "Puff Sleeve", "Elbow Sleeve", "Full Sleeve",
+    "Sleeveless", "Cold Shoulder", "Bridal Blouse", "Maggam Work",
+    "Padded Blouse", "Corset Blouse", "Peplum Blouse",
+    "Jacket Style", "Mirror Work", "Cape Style"
+  ],
 
-    const message =
-        "Hello! I want to enquire about stitching at Sree Meenakshi Tailoring.";
+  "Tops": [
+    "Crop Top", "Peplum Top", "Off Shoulder", "Cold Shoulder",
+    "Halter Top", "Tube Top", "Corset Top", "Wrap Top",
+    "Ruffle Top", "Bell Sleeve", "Puff Sleeve", "One Shoulder",
+    "Square Neck", "V-Neck", "High Neck", "Shirt Style",
+    "Tunic Top", "Asymmetric Top", "Tie-Up Top", "Babydoll Top",
+    "Empire Waist", "Kaftan Top", "Longline Top", "Layered Top"
+  ],
 
-    const whatsappURL =
-        `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+  "Kurti": [
+    "Anarkali", "A-Line", "Straight Cut", "Angrakha",
+    "Floor Length", "Asymmetric", "High Low", "Jacket Style",
+    "Kaftan", "Pakistani", "Front Slit", "Side Slit",
+    "Princess Cut", "Frock Style", "Shirt Style", "Tail Cut",
+    "Panelled", "Umbrella"
+  ],
 
-    window.open(whatsappURL, "_blank");
+  "Lehenga": [
+    "Circular", "A-Line", "Panelled", "Mermaid",
+    "Bridal", "Kali", "Double Layer", "Ruffle",
+    "Jacket Lehenga", "Trail Lehenga", "Half Saree"
+  ],
 
+  "Western Dress": [
+    "Maxi Dress", "Midi Dress", "Mini Dress", "Bodycon",
+    "Fit and Flare", "A-Line Dress", "Wrap Dress",
+    "Shirt Dress", "Shift Dress", "Sheath Dress",
+    "Mermaid Dress", "Empire Waist", "Babydoll Dress",
+    "Off Shoulder", "One Shoulder", "Halter Dress",
+    "Slip Dress", "Tube Dress", "Corset Dress",
+    "High Low Dress", "Ruffle Dress", "Tiered Dress",
+    "Smocked Dress", "Asymmetric Dress", "Cocktail Dress",
+    "Evening Gown", "Cape Dress", "Jumpsuit",
+    "Romper", "Co-ord Set"
+  ],
+
+  "Skirt": [
+    "Pleated Skirt", "Circular Skirt", "Pencil Skirt",
+    "Mermaid Skirt", "A-Line Skirt", "Tiered Skirt",
+    "Wrap Skirt", "Maxi Skirt", "Mini Skirt"
+  ],
+
+  "Pants": [
+    "Palazzo", "Straight Pants", "Cigarette Pants",
+    "Ankle Pants", "Wide Leg", "Bootcut", "Flared Pants",
+    "Bell Bottom", "Dhoti Pants", "Harem Pants",
+    "Sharara", "Gharara", "Churidar", "Salwar",
+    "Patiala", "Leggings", "Jogger", "Cargo",
+    "Culottes", "Capri"
+  ],
+
+  "Kids Wear": [
+    "Girls Frock", "Kids Party Dress", "Kids Lehenga",
+    "Kids Gown", "Pattu Pavadai"
+  ]
 };
 
-// ===================================
-// CUSTOMER BOOKING FORM
-// ===================================
-
-const bookingForm = document.getElementById("bookingForm");
-
-if (bookingForm) {
-
-    bookingForm.addEventListener("submit", async function (event) {
-
-        event.preventDefault();
-
-        // CUSTOMER DETAILS
-
-        const name = document.getElementById("customerName").value.trim();
-
-        const phone = document.getElementById("customerPhone").value.trim();
-
-        const service = document.getElementById("service").value;
-
-        const date = document.getElementById("bookingDate").value;
-
-        const message = document.getElementById("customerMessage").value.trim();
-
-
-        // B L O U S E   M E A S U R E M E N T S
-
-        const chest = document.getElementById("chest").value;
-
-        const waist = document.getElementById("waist").value;
-
-        const shoulder = document.getElementById("shoulder").value;
-
-        const sleeve = document.getElementById("sleeve").value;
-
-        const blouseLength = document.getElementById("blouseLength").value;
-
-
-        // ===================================
-        // WHATSAPP BOOKING MESSAGE
-        // ===================================
-
-        const whatsappMessage = `Hello Sree Meenakshi Tailoring!
-
-NEW BOOKING
-
-Customer Name: ${name}
-
-Phone Number: ${phone}
-
-Stitching Service: ${service}
-
-Booking Date: ${date}
-
-
-BLOUSE MEASUREMENTS (INCHES)
-
-Chest: ${chest || "Not provided"}
-
-Waist: ${waist || "Not provided"}
-
-Shoulder: ${shoulder || "Not provided"}
-
-Sleeve Length: ${sleeve || "Not provided"}
-
-Blouse Length: ${blouseLength || "Not provided"}
-
-
-CUSTOMER REQUIREMENTS
-
-${message || "None"}
-
-Thank you!`;
-
-
-        // ===================================
-        // OPEN WHATSAPP
-        // ===================================
-
-        const whatsappURL =
-            `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
-
-        // Open WhatsApp from the submit action
-        const whatsappWindow = window.open(whatsappURL, "_blank");
-
-
-        // ===================================
-        // SAVE BOOKING TO FIREBASE
-        // ===================================
-
-        try {
-
-            await addDoc(collection(db, "bookings"), {
-
-                name: name,
-
-                phone: phone,
-
-                service: service,
-
-                date: date,
-
-                chest: chest,
-
-                waist: waist,
-
-                shoulder: shoulder,
-
-                sleeve: sleeve,
-
-                blouseLength: blouseLength,
-
-                message: message,
-
-                status: "Pending",
-
-                createdAt: serverTimestamp()
-
-            });
-
-
-            // ===================================
-            // SUCCESS
-            // ===================================
-
-            alert("Your booking has been saved successfully!");
-
-            bookingForm.reset();
-
-
-            // ===================================
-            // CHECK WHATSAPP
-            // ===================================
-
-            if (!whatsappWindow) {
-
-                alert("Please allow pop-ups to open WhatsApp.");
-
-            }
-
-        } catch (error) {
-
-            console.error("Firebase Booking Error:", error);
-
-            alert(
-                "WhatsApp booking was attempted, but Firebase could not save your booking. Please check your internet connection and Firebase settings."
-            );
-
-        }
-
-    });
-
+const defaultVarieties = [
+  "Simple Design",
+  "Designer Design",
+  "Party Wear",
+  "Wedding Wear",
+  "Traditional",
+  "Modern",
+  "Custom Design"
+];
+
+const defaultMeasurements = {
+  "Blouse": [
+    "Chest", "Waist", "Shoulder", "Sleeve",
+    "Blouse Length", "Front Neck Depth", "Back Neck Depth"
+  ],
+  "Tops": [
+    "Chest", "Waist", "Shoulder", "Sleeve",
+    "Top Length", "Hip"
+  ],
+  "Kurti": [
+    "Chest", "Waist", "Hip", "Shoulder",
+    "Sleeve", "Kurti Length"
+  ],
+  "Lehenga": [
+    "Waist", "Hip", "Lehenga Length"
+  ],
+  "Western Dress": [
+    "Chest", "Waist", "Hip", "Shoulder",
+    "Sleeve", "Dress Length"
+  ],
+  "Skirt": [
+    "Waist", "Hip", "Skirt Length"
+  ],
+  "Pants": [
+    "Waist", "Hip", "Thigh", "Length",
+    "Inseam", "Bottom"
+  ],
+  "Kids Wear": [
+    "Chest", "Waist", "Shoulder",
+    "Sleeve", "Dress Length"
+  ]
+};
+
+// Load models from Firestore.
+async function loadCatalogue() {
+  try {
+    const snapshot = await getDocs(collection(db, "dressCatalog"));
+
+    catalogue = snapshot.docs.map(document => ({
+      id: document.id,
+      ...document.data()
+    }));
+
+    if (catalogue.length === 0) {
+      useStarterModels();
+    }
+  } catch (error) {
+    console.error("Catalogue loading error:", error);
+    useStarterModels();
+  }
 }
 
+function useStarterModels() {
+  catalogue = [];
 
-// ===================================
-// WEBSITE LOADED
-// ===================================
+  Object.entries(starterModels).forEach(([category, models]) => {
+    models.forEach(model => {
+      catalogue.push({
+        id: category + "-" + model,
+        category,
+        model,
+        imageUrl: "",
+        varieties: defaultVarieties,
+        measurements: defaultMeasurements[category] || []
+      });
+    });
+  });
+}
 
-console.log("Firebase connected.");
+// Show model cards for selected category.
+function showModels(category) {
+  modelCards.innerHTML = "";
+  dressModel.innerHTML = '<option value="">Select a model</option>';
 
-console.log("Sree Meenakshi Tailoring website loaded.");
+  selectedModel = null;
+  varietySection.hidden = true;
+  measurementSection.hidden = true;
 
-console.log("WhatsApp booking system ready.");
+  if (!category || category === "Other") {
+    modelSection.hidden = true;
+    return;
+  }
+
+  modelSection.hidden = false;
+
+  const models = catalogue.filter(item => item.category === category);
+
+  if (models.length === 0) {
+    modelCards.innerHTML = "<p>No models available in this category yet.</p>";
+    return;
+  }
+
+  models.forEach((item, index) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "model-card";
+
+    if (item.imageUrl) {
+      const image = document.createElement("img");
+      image.src = item.imageUrl;
+      image.alt = item.model || "Dress model";
+      image.loading = "lazy";
+      image.onerror = () => {
+        image.replaceWith(makePlaceholder());
+      };
+      card.appendChild(image);
+    } else {
+      card.appendChild(makePlaceholder());
+    }
+
+    const name = document.createElement("strong");
+    name.textContent = item.model;
+    card.appendChild(name);
+
+    card.addEventListener("click", () => selectModel(item, card));
+
+    modelCards.appendChild(card);
+
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = item.model;
+    dressModel.appendChild(option);
+  });
+}
+
+function makePlaceholder() {
+  const placeholder = document.createElement("div");
+  placeholder.className = "model-placeholder";
+  placeholder.textContent = "Model Photo";
+  return placeholder;
+}
+
+// Select a model.
+function selectModel(item, card) {
+  selectedModel = item;
+
+  document.querySelectorAll(".model-card").forEach(element => {
+    element.classList.remove("selected");
+  });
+
+  card.classList.add("selected");
+
+  const models = catalogue.filter(
+    model => model.category === item.category
+  );
+
+  dressModel.value = String(models.findIndex(
+    model => model.id === item.id
+  ));
+
+  showVarieties(item);
+  showMeasurements(item);
+}
+
+// Select from model dropdown.
+dressModel.addEventListener("change", () => {
+  const category = serviceSelect.value;
+  const models = catalogue.filter(item => item.category === category);
+
+  const item = models[Number(dressModel.value)];
+
+  if (!item) {
+    selectedModel = null;
+    varietySection.hidden = true;
+    measurementSection.hidden = true;
+    return;
+  }
+
+  const cards = document.querySelectorAll(".model-card");
+  cards.forEach(card => card.classList.remove("selected"));
+
+  const selectedCard = cards[Number(dressModel.value)];
+
+  if (selectedCard) {
+    selectedCard.classList.add("selected");
+  }
+
+  selectedModel = item;
+  showVarieties(item);
+  showMeasurements(item);
+});
+
+// Show design varieties.
+function showVarieties(item) {
+  varietySection.hidden = false;
+  dressVariety.innerHTML = '<option value="">Select a variety</option>';
+
+  const varieties = Array.isArray(item.varieties) && item.varieties.length
+    ? item.varieties
+    : defaultVarieties;
+
+  document.getElementById("varietyHeading").textContent =
+    item.model + " - Choose Variety";
+
+  varieties.forEach(variety => {
+    const option = document.createElement("option");
+    option.value = variety;
+    option.textContent = variety;
+    dressVariety.appendChild(option);
+  });
+}
+
+// Show measurement fields.
+function showMeasurements(item) {
+  measurementSection.hidden = false;
+  measurementFields.innerHTML = "";
+
+  const fields = Array.isArray(item.measurements) && item.measurements.length
+    ? item.measurements
+    : defaultMeasurements[item.category] || [];
+
+  document.getElementById("measurementTitle").textContent =
+    item.model + " Measurements (inches)";
+
+  fields.forEach(field => {
+    const wrapper = document.createElement("label");
+    wrapper.textContent = field;
+
+    const input = document.createElement("input");
+    input.type = "number";
+    input.step = "0.1";
+    input.min = "0";
+    input.placeholder = "Enter " + field;
+    input.dataset.measurement = field;
+
+    wrapper.appendChild(input);
+    measurementFields.appendChild(wrapper);
+  });
+}
+
+// Category change.
+serviceSelect.addEventListener("change", () => {
+  showModels(serviceSelect.value);
+});
+
+// WhatsApp helper.
+function openWhatsApp(message) {
+  const url = "https://wa.me/" + WHATSAPP_NUMBER +
+    "?text=" + encodeURIComponent(message);
+
+  window.open(url, "_blank");
+}
+
+// Booking submission.
+bookingForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const customerName = document.getElementById("customerName").value.trim();
+  const customerPhone = document.getElementById("customerPhone").value.trim();
+  const service = serviceSelect.value;
+  const bookingDate = document.getElementById("bookingDate").value;
+  const customerMessage = document.getElementById("customerMessage").value.trim();
+
+  if (!/^[0-9]{10}$/.test(customerPhone)) {
+    alert("Please enter a valid 10-digit mobile number.");
+    return;
+  }
+
+  if (service !== "Other" && !selectedModel) {
+    alert("Please select a dress model.");
+    return;
+  }
+
+  if (service !== "Other" && !dressVariety.value) {
+    alert("Please select a design variety.");
+    return;
+  }
+
+  const measurements = {};
+
+  document.querySelectorAll("[data-measurement]").forEach(input => {
+    if (input.value.trim() !== "") {
+      measurements[input.dataset.measurement] = input.value.trim();
+    }
+  });
+
+  const booking = {
+    customerName,
+    customerPhone,
+    service,
+    model: selectedModel ? selectedModel.model : "Custom Request",
+    variety: dressVariety.value || "",
+    modelImage: selectedModel ? selectedModel.imageUrl || "" : "",
+    bookingDate,
+    measurements,
+    customerMessage,
+    status: "Pending",
+    createdAt: serverTimestamp()
+  };
+
+  const whatsappMessage = `
+SREE MEENAKSHI TAILORING - BOOKING
+
+Name: ${customerName}
+Phone: ${customerPhone}
+Category: ${service}
+Model: ${booking.model}
+Variety: ${booking.variety}
+Date: ${bookingDate}
+
+Measurements:
+${Object.entries(measurements)
+  .map(([key, value]) => key + ": " + value + " inches")
+  .join("\n")}
+
+Requirements: ${customerMessage}
+`;
+
+  const submitButton = bookingForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  submitButton.textContent = "Submitting...";
+
+  try {
+    await addDoc(collection(db, "bookings"), booking);
+
+    alert("Your booking has been submitted successfully!");
+
+    bookingForm.reset();
+    selectedModel = null;
+    modelSection.hidden = true;
+    varietySection.hidden = true;
+    measurementSection.hidden = true;
+
+    openWhatsApp(whatsappMessage);
+
+  } catch (error) {
+    console.error("Booking error:", error);
+    alert("Booking failed. Please try again or contact our shop.");
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "Submit Booking";
+  }
+});
+
+// WhatsApp button in contact section.
+window.bookNow = function () {
+  openWhatsApp("Hello Sree Meenakshi Tailoring. I would like to enquire about stitching.");
+};
+
+// Set minimum booking date to today.
+const dateInput = document.getElementById("bookingDate");
+const today = new Date();
+const localDate = new Date(
+  today.getTime() - today.getTimezoneOffset() * 60000
+).toISOString().split("T")[0];
+
+dateInput.min = localDate;
+
+// Start catalogue loading.
+loadCatalogue();

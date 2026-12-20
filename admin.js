@@ -2,563 +2,670 @@
 import { db, auth } from "./firebase.js";
 
 import {
-    signInWithEmailAndPassword,
-    signOut,
-    onAuthStateChanged
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 
 import {
-    collection,
-    doc,
-    getDoc,
-    updateDoc,
-    deleteDoc,
-    onSnapshot
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
-// HTML ELEMENTS
-const loginForm = document.getElementById("adminLoginForm");
-const loginMessage = document.getElementById("loginMessage");
+// LOGIN ELEMENTS
 const loginSection = document.getElementById("loginSection");
 const dashboardSection = document.getElementById("dashboardSection");
+const loginForm = document.getElementById("loginForm");
+const loginError = document.getElementById("loginError");
 const logoutButton = document.getElementById("logoutButton");
 
+// BOOKING ELEMENTS
 const bookingsList = document.getElementById("bookingsList");
-const refreshButton = document.getElementById("refreshButton");
+const bookingFilter = document.getElementById("bookingFilter");
 
-const bookingSearch = document.getElementById("bookingSearch");
-const bookingDateFilter = document.getElementById("bookingDateFilter");
-const clearFiltersButton = document.getElementById("clearFiltersButton");
+// CATALOGUE ELEMENTS
+const catalogueForm = document.getElementById("catalogueForm");
+const catalogueList = document.getElementById("catalogueList");
+const catalogueId = document.getElementById("catalogueId");
+const catalogueCategory = document.getElementById("catalogueCategory");
+const catalogueModel = document.getElementById("catalogueModel");
+const catalogueImage = document.getElementById("catalogueImage");
+const catalogueVarieties = document.getElementById("catalogueVarieties");
+const catalogueMeasurements = document.getElementById("catalogueMeasurements");
+const catalogueFormTitle = document.getElementById("catalogueFormTitle");
+const saveCatalogueButton = document.getElementById("saveCatalogueButton");
+const cancelEditButton = document.getElementById("cancelEditButton");
+const installStarterButton = document.getElementById("installStarterButton");
 
-// STATISTICS
-const totalCount = document.getElementById("totalCount");
-const pendingCount = document.getElementById("pendingCount");
-const acceptedCount = document.getElementById("acceptedCount");
-const rejectedCount = document.getElementById("rejectedCount");
-
-const todayCount = document.getElementById("todayCount");
-const monthlyCount = document.getElementById("monthlyCount");
-const popularService = document.getElementById("popularService");
-
-let allBookings = [];
-let currentStatusFilter = "All";
 let unsubscribeBookings = null;
+let unsubscribeCatalogue = null;
+let allBookings = [];
+let allCatalogue = [];
 
-// ESCAPE HTML
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[character]);
-}
+// WHATSAPP NUMBER
+const WHATSAPP_NUMBER = "918608731929";
 
-// DATE CONVERSION
-function getDate(timestamp) {
-    if (!timestamp) return null;
+// STARTER CATALOGUE
+const starterModels = {
+  "Blouse": [
+    "Princess Cut", "Boat Neck", "Round Neck", "V-Neck",
+    "Sweetheart Neck", "Square Neck", "High Neck", "Collar Neck",
+    "Halter Neck", "Backless", "Deep Back Neck", "Keyhole",
+    "U-Neck", "Puff Sleeve", "Elbow Sleeve", "Full Sleeve",
+    "Sleeveless", "Cold Shoulder", "Bridal Blouse", "Maggam Work",
+    "Padded Blouse", "Corset Blouse", "Peplum Blouse",
+    "Jacket Style", "Mirror Work", "Cape Style"
+  ],
 
-    if (typeof timestamp.toDate === "function") {
-        return timestamp.toDate();
-    }
+  "Tops": [
+    "Crop Top", "Peplum Top", "Off Shoulder", "Cold Shoulder",
+    "Halter Top", "Tube Top", "Corset Top", "Wrap Top",
+    "Ruffle Top", "Bell Sleeve", "Puff Sleeve", "One Shoulder",
+    "Square Neck", "V-Neck", "High Neck", "Shirt Style",
+    "Tunic Top", "Asymmetric Top", "Tie-Up Top", "Babydoll Top",
+    "Empire Waist", "Kaftan Top", "Longline Top", "Layered Top"
+  ],
 
-    const date = new Date(timestamp);
+  "Kurti": [
+    "Anarkali", "A-Line", "Straight Cut", "Angrakha",
+    "Floor Length", "Asymmetric", "High Low", "Jacket Style",
+    "Kaftan", "Pakistani", "Front Slit", "Side Slit",
+    "Princess Cut", "Frock Style", "Shirt Style", "Tail Cut",
+    "Panelled", "Umbrella"
+  ],
 
-    return isNaN(date.getTime()) ? null : date;
-}
+  "Lehenga": [
+    "Circular", "A-Line", "Panelled", "Mermaid",
+    "Bridal", "Kali", "Double Layer", "Ruffle",
+    "Jacket Lehenga", "Trail Lehenga", "Half Saree"
+  ],
 
-// INDIA DATE
-function getIndiaDate(date) {
-    return new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Kolkata",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-    }).format(date);
-}
+  "Western Dress": [
+    "Maxi Dress", "Midi Dress", "Mini Dress", "Bodycon",
+    "Fit and Flare", "A-Line Dress", "Wrap Dress",
+    "Shirt Dress", "Shift Dress", "Sheath Dress",
+    "Mermaid Dress", "Empire Waist", "Babydoll Dress",
+    "Off Shoulder", "One Shoulder", "Halter Dress",
+    "Slip Dress", "Tube Dress", "Corset Dress",
+    "High Low Dress", "Ruffle Dress", "Tiered Dress",
+    "Smocked Dress", "Asymmetric Dress", "Cocktail Dress",
+    "Evening Gown", "Cape Dress", "Jumpsuit",
+    "Romper", "Co-ord Set"
+  ],
+
+  "Skirt": [
+    "Pleated Skirt", "Circular Skirt", "Pencil Skirt",
+    "Mermaid Skirt", "A-Line Skirt", "Tiered Skirt",
+    "Wrap Skirt", "Maxi Skirt", "Mini Skirt"
+  ],
+
+  "Pants": [
+    "Palazzo", "Straight Pants", "Cigarette Pants",
+    "Ankle Pants", "Wide Leg", "Bootcut", "Flared Pants",
+    "Bell Bottom", "Dhoti Pants", "Harem Pants",
+    "Sharara", "Gharara", "Churidar", "Salwar",
+    "Patiala", "Leggings", "Jogger", "Cargo",
+    "Culottes", "Capri"
+  ],
+
+  "Kids Wear": [
+    "Girls Frock", "Kids Party Dress", "Kids Lehenga",
+    "Kids Gown", "Pattu Pavadai"
+  ]
+};
+
+const defaultVarieties = [
+  "Simple Design",
+  "Designer Design",
+  "Party Wear",
+  "Wedding Wear",
+  "Traditional",
+  "Modern",
+  "Custom Design"
+];
+
+const defaultMeasurements = {
+  "Blouse": [
+    "Chest", "Waist", "Shoulder", "Sleeve",
+    "Blouse Length", "Front Neck Depth", "Back Neck Depth"
+  ],
+  "Tops": [
+    "Chest", "Waist", "Shoulder", "Sleeve",
+    "Top Length", "Hip"
+  ],
+  "Kurti": [
+    "Chest", "Waist", "Hip", "Shoulder",
+    "Sleeve", "Kurti Length"
+  ],
+  "Lehenga": [
+    "Waist", "Hip", "Lehenga Length"
+  ],
+  "Western Dress": [
+    "Chest", "Waist", "Hip", "Shoulder",
+    "Sleeve", "Dress Length"
+  ],
+  "Skirt": [
+    "Waist", "Hip", "Skirt Length"
+  ],
+  "Pants": [
+    "Waist", "Hip", "Thigh", "Length",
+    "Inseam", "Bottom"
+  ],
+  "Kids Wear": [
+    "Chest", "Waist", "Shoulder",
+    "Sleeve", "Dress Length"
+  ]
+};
 
 // LOGIN
-if (loginForm) {
-    loginForm.addEventListener("submit", async event => {
-        event.preventDefault();
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
 
-        const email = document.getElementById("email").value.trim();
-        const password = document.getElementById("password").value;
+  loginError.textContent = "";
 
-        try {
-            loginMessage.textContent = "Logging in...";
+  const email = document.getElementById("adminEmail").value.trim();
+  const password = document.getElementById("adminPassword").value;
 
-            await signInWithEmailAndPassword(auth, email, password);
-
-        } catch (error) {
-            console.error(error);
-            loginMessage.textContent = "Login failed: " + error.message;
-        }
-    });
-}
-
-// SHOW LOGIN
-function showLogin() {
-    if (loginSection) {
-        loginSection.style.display = "block";
-    }
-
-    if (dashboardSection) {
-        dashboardSection.hidden = true;
-        dashboardSection.style.display = "none";
-    }
-}
-
-// SHOW DASHBOARD
-function showDashboard() {
-    if (loginSection) {
-        loginSection.style.display = "none";
-    }
-
-    if (dashboardSection) {
-        dashboardSection.hidden = false;
-        dashboardSection.style.display = "block";
-    }
-
-    if (loginMessage) loginMessage.textContent = "";
-}
-
-// AUTHENTICATION
-onAuthStateChanged(auth, async user => {
-
-    if (!user) {
-        if (unsubscribeBookings) {
-            unsubscribeBookings();
-            unsubscribeBookings = null;
-        }
-
-        showLogin();
-        return;
-    }
-
-    try {
-        const adminRef = doc(db, "admins", user.uid);
-        const adminSnapshot = await getDoc(adminRef);
-
-        if (adminSnapshot.exists()) {
-            showDashboard();
-            loadBookings();
-        } else {
-            showLogin();
-            alert("You are not an authorized admin.");
-            await signOut(auth);
-        }
-
-    } catch (error) {
-        console.error("Admin verification error:", error);
-        showLogin();
-        alert("Unable to verify admin access.");
-        await signOut(auth);
-    }
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    console.error("Login error:", error);
+    loginError.textContent = "Login failed. Please check your email and password.";
+  }
 });
+
+// CHECK ADMIN ACCESS
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    stopListeners();
+    showLogin();
+    return;
+  }
+
+  try {
+    const adminReference = doc(db, "admins", user.uid);
+    const adminSnapshot = await getDoc(adminReference);
+
+    if (!adminSnapshot.exists()) {
+      await signOut(auth);
+      loginError.textContent = "You do not have admin permission.";
+      showLogin();
+      return;
+    }
+
+    showDashboard();
+    startBookingListener();
+    startCatalogueListener();
+
+  } catch (error) {
+    console.error("Admin verification error:", error);
+    loginError.textContent = "Unable to verify admin access. Check Firestore rules.";
+    await signOut(auth);
+    showLogin();
+  }
+});
+
+function showLogin() {
+  loginSection.hidden = false;
+  dashboardSection.hidden = true;
+}
+
+function showDashboard() {
+  loginSection.hidden = true;
+  dashboardSection.hidden = false;
+}
 
 // LOGOUT
-if (logoutButton) {
-    logoutButton.addEventListener("click", async () => {
-        await signOut(auth);
-    });
-}
-
-// LOAD BOOKINGS
-function loadBookings() {
-
-    if (unsubscribeBookings) {
-        unsubscribeBookings();
-    }
-
-    bookingsList.innerHTML = "<p>Loading bookings...</p>";
-
-    unsubscribeBookings = onSnapshot(
-        collection(db, "bookings"),
-
-        snapshot => {
-            allBookings = snapshot.docs.map(document => ({
-                id: document.id,
-                ...document.data()
-            }));
-
-            allBookings.sort((a, b) => {
-                const dateA = getDate(a.createdAt)?.getTime() || 0;
-                const dateB = getDate(b.createdAt)?.getTime() || 0;
-
-                return dateB - dateA;
-            });
-
-            updateStatistics();
-            applyFilters();
-        },
-
-        error => {
-            console.error(error);
-            bookingsList.innerHTML =
-                "<p>Unable to load bookings. Check Firestore permissions.</p>";
-        }
-    );
-}
-
-// STATISTICS
-function updateStatistics() {
-
-    const total = allBookings.length;
-
-    const pending = allBookings.filter(
-        booking => (booking.status || "Pending").toLowerCase() === "pending"
-    ).length;
-
-    const accepted = allBookings.filter(
-        booking => (booking.status || "").toLowerCase() === "accepted"
-    ).length;
-
-    const rejected = allBookings.filter(
-        booking => (booking.status || "").toLowerCase() === "rejected"
-    ).length;
-
-    if (totalCount) totalCount.textContent = total;
-    if (pendingCount) pendingCount.textContent = pending;
-    if (acceptedCount) acceptedCount.textContent = accepted;
-    if (rejectedCount) rejectedCount.textContent = rejected;
-
-    const today = getIndiaDate(new Date());
-    const currentMonth = today.slice(0, 7);
-
-    const todayBookings = allBookings.filter(booking => {
-        const created = getDate(booking.createdAt);
-        return created && getIndiaDate(created) === today;
-    });
-
-    const monthBookings = allBookings.filter(booking => {
-        const created = getDate(booking.createdAt);
-        return created && getIndiaDate(created).slice(0, 7) === currentMonth;
-    });
-
-    if (todayCount) todayCount.textContent = todayBookings.length;
-    if (monthlyCount) monthlyCount.textContent = monthBookings.length;
-
-    const serviceCounts = {};
-
-    allBookings.forEach(booking => {
-        const service = booking.service || "Other";
-        serviceCounts[service] = (serviceCounts[service] || 0) + 1;
-    });
-
-    const services = Object.entries(serviceCounts);
-    services.sort((a, b) => b[1] - a[1]);
-
-    if (popularService) {
-        popularService.textContent =
-            services.length ? services[0][0] : "No bookings";
-    }
-}
-
-// APPLY FILTERS
-function applyFilters() {
-
-    const searchText = bookingSearch
-        ? bookingSearch.value.trim().toLowerCase()
-        : "";
-
-    const selectedDate = bookingDateFilter
-        ? bookingDateFilter.value
-        : "";
-
-    const filteredBookings = allBookings.filter(booking => {
-
-        const name = String(booking.name || "").toLowerCase();
-        const phone = String(booking.phone || "").toLowerCase();
-        const status = (booking.status || "Pending").toLowerCase();
-
-        const matchesSearch =
-            name.includes(searchText) ||
-            phone.includes(searchText);
-
-        const matchesStatus =
-            currentStatusFilter === "All" ||
-            status === currentStatusFilter.toLowerCase();
-
-        const matchesDate =
-            !selectedDate || booking.date === selectedDate;
-
-        return matchesSearch && matchesStatus && matchesDate;
-    });
-
-    renderBookings(filteredBookings);
-}
-
-// SEARCH
-if (bookingSearch) {
-    bookingSearch.addEventListener("input", applyFilters);
-}
-
-// DATE FILTER
-if (bookingDateFilter) {
-    bookingDateFilter.addEventListener("change", applyFilters);
-}
-
-// CLEAR FILTERS
-if (clearFiltersButton) {
-    clearFiltersButton.addEventListener("click", () => {
-
-        if (bookingSearch) bookingSearch.value = "";
-        if (bookingDateFilter) bookingDateFilter.value = "";
-
-        currentStatusFilter = "All";
-
-        document.querySelectorAll(".filter-btn").forEach(button => {
-            button.classList.toggle(
-                "active",
-                button.dataset.filter === "All"
-            );
-        });
-
-        applyFilters();
-    });
-}
-
-// STATUS FILTER
-document.querySelectorAll(".filter-btn").forEach(button => {
-
-    button.addEventListener("click", () => {
-
-        currentStatusFilter = button.dataset.filter || "All";
-
-        document.querySelectorAll(".filter-btn").forEach(item => {
-            item.classList.remove("active");
-        });
-
-        button.classList.add("active");
-
-        applyFilters();
-    });
+logoutButton.addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+  } catch (error) {
+    console.error("Logout error:", error);
+    alert("Unable to logout. Please try again.");
+  }
 });
 
-// DISPLAY BOOKINGS
-function renderBookings(bookings) {
+function stopListeners() {
+  if (unsubscribeBookings) {
+    unsubscribeBookings();
+    unsubscribeBookings = null;
+  }
 
-    if (!bookingsList) return;
-
-    if (bookings.length === 0) {
-        bookingsList.innerHTML = "<p>No matching bookings found.</p>";
-        return;
-    }
-
-    bookingsList.innerHTML = bookings.map(booking => {
-
-        const status = booking.status || "Pending";
-
-        return `
-            <div class="booking-card">
-
-                <h3>${escapeHTML(booking.name || "No name")}</h3>
-
-                <p><strong>Phone:</strong> ${escapeHTML(booking.phone)}</p>
-                <p><strong>Service:</strong> ${escapeHTML(booking.service)}</p>
-                <p><strong>Appointment Date:</strong> ${escapeHTML(booking.date)}</p>
-                <p><strong>Status:</strong> ${escapeHTML(status)}</p>
-                <p><strong>Message:</strong> ${escapeHTML(booking.message || "-")}</p>
-
-                <h4>Measurements</h4>
-
-                <p>Chest: ${escapeHTML(booking.chest || "-")}</p>
-                <p>Waist: ${escapeHTML(booking.waist || "-")}</p>
-                <p>Shoulder: ${escapeHTML(booking.shoulder || "-")}</p>
-                <p>Sleeve: ${escapeHTML(booking.sleeve || "-")}</p>
-                <p>Blouse Length: ${escapeHTML(booking.blouseLength || "-")}</p>
-
-                <div class="booking-actions">
-
-                    <button onclick="updateBookingStatus('${escapeHTML(booking.id)}', 'Accepted')">
-                        Accept
-                    </button>
-
-                    <button onclick="updateBookingStatus('${escapeHTML(booking.id)}', 'Rejected')">
-                        Reject
-                    </button>
-
-                    <button onclick="printBooking('${escapeHTML(booking.id)}')">
-                        Print
-                    </button>
-
-                    <button onclick="contactCustomer('${escapeHTML(booking.id)}')">
-                        WhatsApp
-                    </button>
-
-                    <button
-                        type="button"
-                        style="background:#c62828;"
-                        onclick="deleteBooking('${escapeHTML(booking.id)}')">
-                        Delete
-                    </button>
-
-                </div>
-
-            </div>
-        `;
-
-    }).join("");
+  if (unsubscribeCatalogue) {
+    unsubscribeCatalogue();
+    unsubscribeCatalogue = null;
+  }
 }
 
-// ACCEPT / REJECT
-window.updateBookingStatus = async function (bookingId, status) {
+// BOOKING LISTENER
+function startBookingListener() {
+  if (unsubscribeBookings) unsubscribeBookings();
 
-    try {
-        await updateDoc(doc(db, "bookings", bookingId), {
-            status: status
-        });
+  unsubscribeBookings = onSnapshot(
+    collection(db, "bookings"),
+    snapshot => {
+      allBookings = snapshot.docs.map(item => ({
+        id: item.id,
+        ...item.data()
+      }));
 
-        alert("Booking " + status + " successfully!");
-
-    } catch (error) {
-        console.error(error);
-        alert("Unable to update booking status.");
+      updateBookingStats();
+      displayBookings();
+    },
+    error => {
+      console.error("Booking listener error:", error);
+      bookingsList.textContent = "Unable to load bookings. Check Firestore rules.";
     }
-};
+  );
+}
 
-// DELETE BOOKING
-window.deleteBooking = async function (bookingId) {
+// BOOKING STATISTICS
+function updateBookingStats() {
+  document.getElementById("totalBookings").textContent =
+    allBookings.length;
 
-    const booking = allBookings.find(item => item.id === bookingId);
+  document.getElementById("pendingBookings").textContent =
+    allBookings.filter(item => item.status === "Pending").length;
 
-    if (!booking) {
-        alert("Booking not found.");
-        return;
+  document.getElementById("acceptedBookings").textContent =
+    allBookings.filter(item => item.status === "Accepted").length;
+
+  document.getElementById("rejectedBookings").textContent =
+    allBookings.filter(item => item.status === "Rejected").length;
+}
+
+// FILTER BOOKINGS
+bookingFilter.addEventListener("change", displayBookings);
+
+function displayBookings() {
+  bookingsList.innerHTML = "";
+
+  const filter = bookingFilter.value;
+
+  const filteredBookings = allBookings.filter(item => {
+    return filter === "All" || item.status === filter;
+  });
+
+  if (filteredBookings.length === 0) {
+    bookingsList.textContent = "No bookings found.";
+    return;
+  }
+
+  filteredBookings.forEach(booking => {
+    const card = document.createElement("div");
+    card.className = "booking-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = booking.customerName || "Customer";
+    card.appendChild(heading);
+
+    addText(card, "Phone: ", booking.customerPhone);
+    addText(card, "Category: ", booking.service);
+    addText(card, "Model: ", booking.model);
+    addText(card, "Variety: ", booking.variety);
+    addText(card, "Date: ", booking.bookingDate);
+    addText(card, "Status: ", booking.status);
+
+    if (booking.modelImage) {
+      const image = document.createElement("img");
+      image.src = booking.modelImage;
+      image.alt = "Selected dress model";
+      image.style.width = "120px";
+      image.style.height = "130px";
+      image.style.objectFit = "cover";
+      image.style.borderRadius = "8px";
+      card.appendChild(image);
     }
 
-    const confirmed = confirm(
-        `Are you sure you want to delete the booking of ${booking.name || "this customer"}?\n\nThis action cannot be undone.`
+    const measurements = booking.measurements || {};
+
+    // Support older booking documents.
+    if (Object.keys(measurements).length === 0) {
+      [
+        "chest", "waist", "shoulder", "sleeve",
+        "blouseLength"
+      ].forEach(key => {
+        if (booking[key]) measurements[key] = booking[key];
+      });
+    }
+
+    const measurementHeading = document.createElement("h4");
+    measurementHeading.textContent = "Measurements";
+    card.appendChild(measurementHeading);
+
+    if (Object.keys(measurements).length > 0) {
+      Object.entries(measurements).forEach(([key, value]) => {
+        addText(card, key + ": ", value + " inches");
+      });
+    } else {
+      addText(card, "", "No measurements entered.");
+    }
+
+    addText(card, "Customer Requirements: ", booking.customerMessage);
+
+    const status = document.createElement("p");
+    status.textContent = "Current Status: " + (booking.status || "Pending");
+    status.className = "booking-status";
+    card.appendChild(status);
+
+    const actions = document.createElement("div");
+    actions.className = "booking-actions";
+
+    const acceptButton = document.createElement("button");
+    acceptButton.type = "button";
+    acceptButton.textContent = "Accept";
+    acceptButton.addEventListener("click", () => {
+      changeBookingStatus(booking.id, "Accepted");
+    });
+
+    const rejectButton = document.createElement("button");
+    rejectButton.type = "button";
+    rejectButton.textContent = "Reject";
+    rejectButton.addEventListener("click", () => {
+      changeBookingStatus(booking.id, "Rejected");
+    });
+
+    const whatsappButton = document.createElement("button");
+    whatsappButton.type = "button";
+    whatsappButton.textContent = "WhatsApp Customer";
+    whatsappButton.addEventListener("click", () => {
+      contactCustomer(booking);
+    });
+
+    actions.append(acceptButton, rejectButton, whatsappButton);
+    card.appendChild(actions);
+
+    bookingsList.appendChild(card);
+  });
+}
+
+function addText(parent, label, value) {
+  const paragraph = document.createElement("p");
+  const strong = document.createElement("strong");
+  strong.textContent = label;
+  paragraph.append(strong, document.createTextNode(value || "-"));
+  parent.appendChild(paragraph);
+}
+
+// UPDATE BOOKING STATUS
+async function changeBookingStatus(id, status) {
+  try {
+    await updateDoc(doc(db, "bookings", id), {
+      status
+    });
+
+    alert("Booking " + status.toLowerCase() + " successfully.");
+  } catch (error) {
+    console.error("Status update error:", error);
+    alert("Unable to update booking. Check Firestore rules.");
+  }
+}
+
+// CONTACT CUSTOMER
+function contactCustomer(booking) {
+  const phone = String(booking.customerPhone || "").replace(/\D/g, "");
+
+  if (!phone) {
+    alert("Customer phone number is not available.");
+    return;
+  }
+
+  const message =
+    "Hello " + (booking.customerName || "Customer") +
+    ", this is Sree Meenakshi Tailoring. " +
+    "Regarding your " + (booking.service || "") +
+    " booking. Please contact us for further details.";
+
+  const url = "https://wa.me/91" +
+    phone.slice(-10) +
+    "?text=" + encodeURIComponent(message);
+
+  window.open(url, "_blank");
+}
+
+// CATALOGUE LISTENER
+function startCatalogueListener() {
+  if (unsubscribeCatalogue) unsubscribeCatalogue();
+
+  unsubscribeCatalogue = onSnapshot(
+    collection(db, "dressCatalog"),
+    snapshot => {
+      allCatalogue = snapshot.docs.map(item => ({
+        id: item.id,
+        ...item.data()
+      }));
+
+      displayCatalogue();
+    },
+    error => {
+      console.error("Catalogue listener error:", error);
+      catalogueList.textContent = "Unable to load catalogue. Check Firestore rules.";
+    }
+  );
+}
+
+// DISPLAY CATALOGUE
+function displayCatalogue() {
+  catalogueList.innerHTML = "";
+
+  if (allCatalogue.length === 0) {
+    catalogueList.textContent = "No models added yet. Install the starter catalogue or add a model.";
+    return;
+  }
+
+  allCatalogue.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "catalogue-item";
+
+    if (item.imageUrl) {
+      const image = document.createElement("img");
+      image.src = item.imageUrl;
+      image.alt = item.model || "Dress model";
+      image.onerror = () => {
+        image.alt = "Image could not be loaded";
+      };
+      card.appendChild(image);
+    }
+
+    const title = document.createElement("h3");
+    title.textContent = item.model || "Unnamed model";
+    card.appendChild(title);
+
+    addText(card, "Category: ", item.category);
+
+    addText(
+      card,
+      "Varieties: ",
+      Array.isArray(item.varieties) ? item.varieties.join(", ") : ""
     );
 
-    if (!confirmed) return;
+    addText(
+      card,
+      "Measurements: ",
+      Array.isArray(item.measurements) ? item.measurements.join(", ") : ""
+    );
 
-    try {
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "Edit";
+    editButton.className = "edit-button";
+    editButton.addEventListener("click", () => editCatalogueItem(item));
 
-        await deleteDoc(doc(db, "bookings", bookingId));
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Delete";
+    deleteButton.className = "danger-button";
+    deleteButton.addEventListener("click", () => deleteCatalogueItem(item));
 
-        alert("Booking deleted successfully!");
-
-        // onSnapshot automatically refreshes the list and statistics.
-
-    } catch (error) {
-
-        console.error("Delete error:", error);
-
-        alert(
-            "Unable to delete booking. Check Firestore permissions."
-        );
-    }
-};
-
-// PRINT BOOKING
-window.printBooking = function (bookingId) {
-
-    const booking = allBookings.find(item => item.id === bookingId);
-
-    if (!booking) {
-        alert("Booking not found.");
-        return;
-    }
-
-    const printWindow = window.open("", "_blank");
-
-    if (!printWindow) {
-        alert("Please allow pop-ups to print.");
-        return;
-    }
-
-    const fields = [
-        ["Customer Name", booking.name],
-        ["Phone Number", booking.phone],
-        ["Service", booking.service],
-        ["Appointment Date", booking.date],
-        ["Status", booking.status || "Pending"],
-        ["Message", booking.message],
-        ["Chest", booking.chest],
-        ["Waist", booking.waist],
-        ["Shoulder", booking.shoulder],
-        ["Sleeve", booking.sleeve],
-        ["Blouse Length", booking.blouseLength]
-    ];
-
-    const rows = fields.map(([label, value]) => `
-        <tr>
-            <th>${escapeHTML(label)}</th>
-            <td>${escapeHTML(value || "-")}</td>
-        </tr>
-    `).join("");
-
-    printWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <title>Booking Details</title>
-            <style>
-                body {
-                    font-family: Arial, sans-serif;
-                    padding: 30px;
-                    color: #222;
-                }
-                h1, h2 {
-                    text-align: center;
-                }
-                table {
-                    width: 100%;
-                    border-collapse: collapse;
-                    margin-top: 25px;
-                }
-                th, td {
-                    border: 1px solid #ccc;
-                    padding: 12px;
-                    text-align: left;
-                }
-                th {
-                    width: 35%;
-                    background: #f2f2f2;
-                }
-                @media print {
-                    button { display: none; }
-                }
-            </style>
-        </head>
-        <body>
-            <h1>Sree Meenakshi Tailoring</h1>
-            <h2>Customer Booking Details</h2>
-            <table>${rows}</table>
-            <p>Thank you for choosing us!</p>
-            <button onclick="window.print()">Print Booking</button>
-        </body>
-        </html>
-    `);
-
-    printWindow.document.close();
-};
-
-// WHATSAPP
-window.contactCustomer = function (bookingId) {
-
-    const booking = allBookings.find(item => item.id === bookingId);
-
-    if (!booking || !booking.phone) {
-        alert("Customer phone number not found.");
-        return;
-    }
-
-    const phone = String(booking.phone).replace(/\D/g, "");
-
-    const message =
-        `Hello ${booking.name || "Customer"}, this is Sree Meenakshi Tailoring regarding your ${booking.service || "tailoring"} booking.`;
-
-    const url =
-        `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-
-    window.open(url, "_blank");
-};
-
-// REFRESH
-if (refreshButton) {
-    refreshButton.addEventListener("click", loadBookings);
+    card.append(editButton, deleteButton);
+    catalogueList.appendChild(card);
+  });
 }
+
+// SAVE OR UPDATE MODEL
+catalogueForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const id = catalogueId.value;
+
+  const category = catalogueCategory.value;
+  const model = catalogueModel.value.trim();
+  const imageUrl = catalogueImage.value.trim();
+
+  const varieties = splitValues(catalogueVarieties.value);
+  const measurements = splitValues(catalogueMeasurements.value);
+
+  if (!category || !model) {
+    alert("Please enter category and model name.");
+    return;
+  }
+
+  const modelData = {
+    category,
+    model,
+    imageUrl,
+    varieties: varieties.length ? varieties : defaultVarieties,
+    measurements: measurements.length
+      ? measurements
+      : defaultMeasurements[category] || [],
+    updatedAt: serverTimestamp()
+  };
+
+  saveCatalogueButton.disabled = true;
+
+  try {
+    if (id) {
+      await updateDoc(doc(db, "dressCatalog", id), modelData);
+      alert("Model updated successfully.");
+    } else {
+      await addDoc(collection(db, "dressCatalog"), {
+        ...modelData,
+        createdAt: serverTimestamp()
+      });
+      alert("New model added successfully.");
+    }
+
+    resetCatalogueForm();
+
+  } catch (error) {
+    console.error("Catalogue save error:", error);
+    alert("Unable to save model. Check Firestore rules.");
+  } finally {
+    saveCatalogueButton.disabled = false;
+  }
+});
+
+function splitValues(value) {
+  return value
+    .split(/[\n,]+/)
+    .map(item => item.trim())
+    .filter(Boolean);
+}
+
+// EDIT MODEL
+function editCatalogueItem(item) {
+  catalogueId.value = item.id;
+  catalogueCategory.value = item.category || "";
+  catalogueModel.value = item.model || "";
+  catalogueImage.value = item.imageUrl || "";
+
+  catalogueVarieties.value = Array.isArray(item.varieties)
+    ? item.varieties.join("\n")
+    : "";
+
+  catalogueMeasurements.value = Array.isArray(item.measurements)
+    ? item.measurements.join("\n")
+    : "";
+
+  catalogueFormTitle.textContent = "Edit Model";
+  saveCatalogueButton.textContent = "Update Model";
+  cancelEditButton.hidden = false;
+
+  document.getElementById("catalogueSection").scrollIntoView({
+    behavior: "smooth"
+  });
+}
+
+// DELETE MODEL
+async function deleteCatalogueItem(item) {
+  const confirmDelete = confirm(
+    "Are you sure you want to delete " + item.model + "?"
+  );
+
+  if (!confirmDelete) return;
+
+  try {
+    await deleteDoc(doc(db, "dressCatalog", item.id));
+    alert("Model deleted successfully.");
+  } catch (error) {
+    console.error("Delete error:", error);
+    alert("Unable to delete model. Check Firestore rules.");
+  }
+}
+
+// RESET FORM
+function resetCatalogueForm() {
+  catalogueForm.reset();
+  catalogueId.value = "";
+  catalogueFormTitle.textContent = "Add New Model";
+  saveCatalogueButton.textContent = "Save Model";
+  cancelEditButton.hidden = true;
+}
+
+cancelEditButton.addEventListener("click", resetCatalogueForm);
+
+// INSTALL STARTER CATALOGUE
+installStarterButton.addEventListener("click", async () => {
+  const confirmed = confirm(
+    "Install the starter model catalogue? This should only be done once."
+  );
+
+  if (!confirmed) return;
+
+  installStarterButton.disabled = true;
+  installStarterButton.textContent = "Installing...";
+
+  try {
+    const snapshot = await getDocs(collection(db, "dressCatalog"));
+
+    if (!snapshot.empty) {
+      alert(
+        "Catalogue already contains models. Starter models were not added to avoid duplicates."
+      );
+      return;
+    }
+
+    let count = 0;
+
+    for (const [category, models] of Object.entries(starterModels)) {
+      for (const model of models) {
+        await addDoc(collection(db, "dressCatalog"), {
+          category,
+          model,
+          imageUrl: "",
+          varieties: defaultVarieties,
+          measurements: defaultMeasurements[category] || [],
+          createdAt: serverTimestamp()
+        });
+
+        count++;
+      }
+    }
+
+    alert(count + " starter models installed successfully!");
+
+  } catch (error) {
+    console.error("Starter catalogue error:", error);
+    alert("Installation failed. Check Firestore rules before trying again.");
+  } finally {
+    installStarterButton.disabled = false;
+    installStarterButton.textContent = "Install Starter Model Catalogue";
+  }
+});

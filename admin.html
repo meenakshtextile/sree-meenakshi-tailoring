@@ -1,185 +1,247 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | Sree Meenakshi Tailoring</title>
+  <link rel="stylesheet" href="admin.css">
 
-    <title>Admin Dashboard | Sree Meenakshi Tailoring</title>
+  <style>
+    .admin-section {
+      background: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 12px;
+    }
 
-    <link rel="stylesheet" href="admin.css">
+    .admin-section input,
+    .admin-section select,
+    .admin-section textarea {
+      width: 100%;
+      margin: 8px 0 14px;
+      padding: 11px;
+      box-sizing: border-box;
+    }
+
+    .admin-section button {
+      margin: 5px;
+      padding: 10px 15px;
+      cursor: pointer;
+    }
+
+    .catalogue-item {
+      border: 1px solid #e4d2dc;
+      padding: 14px;
+      margin: 12px 0;
+      border-radius: 10px;
+      background: #fffafd;
+    }
+
+    .catalogue-item img {
+      width: 110px;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .catalogue-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+      gap: 12px;
+    }
+
+    .danger-button {
+      background: #b52d48;
+      color: white;
+      border: 0;
+      border-radius: 6px;
+    }
+
+    .edit-button {
+      background: #7b3e63;
+      color: white;
+      border: 0;
+      border-radius: 6px;
+    }
+  </style>
 </head>
 
 <body>
 
-    <!-- ADMIN LOGIN -->
-    <div class="login-container" id="loginSection">
+  <main class="admin-container">
 
-        <h1>Sree Meenakshi Tailoring</h1>
-        <h2>Admin Login</h2>
+    <!-- LOGIN SECTION -->
+    <section id="loginSection" class="login-container">
+      <h1>Sree Meenakshi Tailoring</h1>
+      <h2>Admin Login</h2>
 
-        <form id="adminLoginForm">
+      <form id="loginForm">
+        <input
+          type="email"
+          id="adminEmail"
+          placeholder="Admin Email"
+          required
+        >
 
-            <input
-                type="email"
-                id="email"
-                placeholder="Admin Email"
-                required
-            >
+        <input
+          type="password"
+          id="adminPassword"
+          placeholder="Password"
+          required
+        >
 
-            <input
-                type="password"
-                id="password"
-                placeholder="Password"
-                required
-            >
+        <button type="submit">Login</button>
+      </form>
 
-            <button type="submit">Login</button>
+      <p id="loginError"></p>
+    </section>
+
+    <!-- DASHBOARD SECTION -->
+    <section id="dashboardSection" hidden>
+
+      <header class="admin-header">
+        <h1>Admin Dashboard</h1>
+        <button id="logoutButton">Logout</button>
+      </header>
+
+      <!-- BOOKING STATISTICS -->
+      <section class="admin-section">
+        <h2>Booking Summary</h2>
+
+        <div class="stats-container">
+          <div class="stat-card">
+            <h3>Total Bookings</h3>
+            <p id="totalBookings">0</p>
+          </div>
+
+          <div class="stat-card">
+            <h3>Pending</h3>
+            <p id="pendingBookings">0</p>
+          </div>
+
+          <div class="stat-card">
+            <h3>Accepted</h3>
+            <p id="acceptedBookings">0</p>
+          </div>
+
+          <div class="stat-card">
+            <h3>Rejected</h3>
+            <p id="rejectedBookings">0</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOOKINGS -->
+      <section class="admin-section">
+        <h2>Customer Bookings</h2>
+
+        <label for="bookingFilter">Filter bookings</label>
+        <select id="bookingFilter">
+          <option value="All">All Bookings</option>
+          <option value="Pending">Pending</option>
+          <option value="Accepted">Accepted</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+
+        <div id="bookingsList">
+          <p>Loading bookings...</p>
+        </div>
+      </section>
+
+      <!-- CATALOGUE MANAGEMENT -->
+      <section class="admin-section" id="catalogueSection">
+
+        <h2>Dress Model Catalogue</h2>
+
+        <p>
+          Add new dress models, upload their photo URLs,
+          edit varieties and choose measurement fields.
+        </p>
+
+        <button type="button" id="installStarterButton">
+          Install Starter Model Catalogue
+        </button>
+
+        <hr>
+
+        <h3 id="catalogueFormTitle">Add New Model</h3>
+
+        <form id="catalogueForm">
+
+          <input type="hidden" id="catalogueId">
+
+          <label for="catalogueCategory">Category</label>
+          <select id="catalogueCategory" required>
+            <option value="">Select Category</option>
+            <option value="Blouse">Blouse</option>
+            <option value="Tops">Tops</option>
+            <option value="Kurti">Kurti</option>
+            <option value="Lehenga">Lehenga</option>
+            <option value="Western Dress">Western Dress</option>
+            <option value="Skirt">Skirt</option>
+            <option value="Pants">Pants</option>
+            <option value="Kids Wear">Kids Wear</option>
+          </select>
+
+          <label for="catalogueModel">Model Name</label>
+          <input
+            type="text"
+            id="catalogueModel"
+            placeholder="Example: Princess Cut Blouse"
+            required
+          >
+
+          <label for="catalogueImage">Model Photo URL</label>
+          <input
+            type="url"
+            id="catalogueImage"
+            placeholder="Paste direct image URL"
+          >
+
+          <label for="catalogueVarieties">
+            Design Varieties
+          </label>
+          <textarea
+            id="catalogueVarieties"
+            rows="4"
+            placeholder="Simple Design, Designer Design, Wedding Wear"
+          ></textarea>
+
+          <label for="catalogueMeasurements">
+            Measurement Fields
+          </label>
+          <textarea
+            id="catalogueMeasurements"
+            rows="4"
+            placeholder="Chest, Waist, Shoulder, Sleeve"
+          ></textarea>
+
+          <button type="submit" id="saveCatalogueButton">
+            Save Model
+          </button>
+
+          <button type="button" id="cancelEditButton" hidden>
+            Cancel Edit
+          </button>
 
         </form>
 
-        <p id="loginMessage"></p>
+        <hr>
 
-    </div>
+        <h3>Existing Models</h3>
 
-
-    <!-- ADMIN DASHBOARD -->
-    <section id="dashboardSection" hidden>
-
-        <!-- HEADER -->
-        <header class="dashboard-header">
-
-            <div>
-                <h1>Sree Meenakshi Tailoring</h1>
-                <p>Admin Dashboard</p>
-            </div>
-
-            <button id="logoutButton">Logout</button>
-
-        </header>
-
-
-        <!-- BUSINESS ANALYTICS -->
-        <h2>Business Analytics</h2>
-
-        <div class="stats-container">
-
-            <div class="stat-card">
-                <h3>Total Bookings</h3>
-                <p id="totalCount">0</p>
-            </div>
-
-            <div class="stat-card">
-                <h3>Pending</h3>
-                <p id="pendingCount">0</p>
-            </div>
-
-            <div class="stat-card">
-                <h3>Accepted</h3>
-                <p id="acceptedCount">0</p>
-            </div>
-
-            <div class="stat-card">
-                <h3>Rejected</h3>
-                <p id="rejectedCount">0</p>
-            </div>
-
-            <div class="stat-card">
-                <h3>Today's Bookings</h3>
-                <p id="todayCount">0</p>
-            </div>
-
-            <div class="stat-card">
-                <h3>This Month</h3>
-                <p id="monthlyCount">0</p>
-            </div>
-
-            <div class="stat-card">
-                <h3>Popular Service</h3>
-                <p id="popularService">-</p>
-            </div>
-
+        <div id="catalogueList" class="catalogue-list">
+          <p>Loading models...</p>
         </div>
 
-
-        <!-- CUSTOMER BOOKINGS -->
-        <h2>Customer Bookings</h2>
-
-
-        <!-- SEARCH AND DATE FILTER -->
-        <div class="booking-search">
-
-            <input
-                type="text"
-                id="bookingSearch"
-                placeholder="Search customer name or phone..."
-            >
-
-            <input
-                type="date"
-                id="bookingDateFilter"
-            >
-
-            <button
-                type="button"
-                id="clearFiltersButton">
-                Clear Filters
-            </button>
-
-        </div>
-
-
-        <!-- STATUS FILTERS -->
-        <div class="filter-container">
-
-            <button
-                class="filter-btn active"
-                data-filter="All"
-                type="button">
-                All
-            </button>
-
-            <button
-                class="filter-btn"
-                data-filter="Pending"
-                type="button">
-                Pending
-            </button>
-
-            <button
-                class="filter-btn"
-                data-filter="Accepted"
-                type="button">
-                Accepted
-            </button>
-
-            <button
-                class="filter-btn"
-                data-filter="Rejected"
-                type="button">
-                Rejected
-            </button>
-
-        </div>
-
-
-        <!-- REFRESH BUTTON -->
-        <button id="refreshButton" type="button">
-            Refresh Bookings
-        </button>
-
-
-        <!-- BOOKINGS LIST -->
-        <div id="bookingsList">
-            Loading bookings...
-        </div>
+      </section>
 
     </section>
 
+  </main>
 
-    <!-- ADMIN JAVASCRIPT -->
-    <script type="module" src="admin.js"></script>
+  <script type="module" src="admin.js"></script>
 
 </body>
 </html>
