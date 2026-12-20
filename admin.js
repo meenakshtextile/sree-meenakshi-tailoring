@@ -15,7 +15,7 @@ import {
     onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
-// HTML elements
+// HTML ELEMENTS
 const loginForm = document.getElementById("adminLoginForm");
 const loginMessage = document.getElementById("loginMessage");
 const loginSection = document.getElementById("loginSection");
@@ -29,7 +29,7 @@ const bookingSearch = document.getElementById("bookingSearch");
 const bookingDateFilter = document.getElementById("bookingDateFilter");
 const clearFiltersButton = document.getElementById("clearFiltersButton");
 
-// Statistics
+// STATISTICS
 const totalCount = document.getElementById("totalCount");
 const pendingCount = document.getElementById("pendingCount");
 const acceptedCount = document.getElementById("acceptedCount");
@@ -43,7 +43,7 @@ let allBookings = [];
 let currentStatusFilter = "All";
 let unsubscribeBookings = null;
 
-// Escape customer data before displaying it as HTML
+// ESCAPE HTML
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
@@ -54,7 +54,7 @@ function escapeHTML(value) {
     })[character]);
 }
 
-// Convert Firestore timestamp to Date
+// CONVERT DATE
 function getDate(timestamp) {
     if (!timestamp) return null;
 
@@ -67,7 +67,7 @@ function getDate(timestamp) {
     return isNaN(date.getTime()) ? null : date;
 }
 
-// Indian date for analytics
+// INDIA DATE
 function getIndiaDate(date) {
     return new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Kolkata",
@@ -77,9 +77,9 @@ function getIndiaDate(date) {
     }).format(date);
 }
 
-// Login
+// LOGIN
 if (loginForm) {
-    loginForm.addEventListener("submit", async (event) => {
+    loginForm.addEventListener("submit", async event => {
         event.preventDefault();
 
         const email = document.getElementById("email").value.trim();
@@ -91,64 +91,107 @@ if (loginForm) {
             await signInWithEmailAndPassword(auth, email, password);
 
         } catch (error) {
+            console.error("Login error:", error);
             loginMessage.textContent = "Login failed: " + error.message;
         }
     });
 }
 
-// Check whether logged-in user is an admin
-onAuthStateChanged(auth, async (user) => {
-    if (user) {
-        try {
-            const adminRef = doc(db, "admins", user.uid);
-            const adminSnapshot = await getDoc(adminRef);
+// SHOW LOGIN
+function showLogin() {
+    if (loginSection) {
+        loginSection.style.display = "block";
+    }
 
-            if (adminSnapshot.exists()) {
-                loginSection.style.display = "none";
-                dashboardSection.style.display = "block";
+    if (dashboardSection) {
+        dashboardSection.hidden = true;
+        dashboardSection.style.display = "none";
+    }
+}
 
-                if (loginMessage) loginMessage.textContent = "";
+// SHOW DASHBOARD
+function showDashboard() {
+    if (loginSection) {
+        loginSection.style.display = "none";
+    }
 
-                loadBookings();
-            } else {
-                alert("You are not an authorized admin.");
+    if (dashboardSection) {
+        dashboardSection.hidden = false;
+        dashboardSection.style.display = "block";
+    }
 
-                await signOut(auth);
-            }
-        } catch (error) {
-            console.error("Admin verification error:", error);
-            alert("Unable to verify admin access.");
-            await signOut(auth);
-        }
-    } else {
+    if (loginMessage) {
+        loginMessage.textContent = "";
+    }
+}
+
+// CHECK ADMIN LOGIN
+onAuthStateChanged(auth, async user => {
+
+    if (!user) {
         if (unsubscribeBookings) {
             unsubscribeBookings();
             unsubscribeBookings = null;
         }
 
-        loginSection.style.display = "block";
-        dashboardSection.style.display = "none";
+        showLogin();
+        return;
+    }
+
+    try {
+        const adminRef = doc(db, "admins", user.uid);
+        const adminSnapshot = await getDoc(adminRef);
+
+        if (adminSnapshot.exists()) {
+            showDashboard();
+            loadBookings();
+        } else {
+            showLogin();
+
+            alert("You are not an authorized admin.");
+
+            await signOut(auth);
+        }
+
+    } catch (error) {
+        console.error("Admin verification error:", error);
+
+        showLogin();
+
+        alert("Unable to verify admin access. Check your Firebase connection.");
+
+        await signOut(auth);
     }
 });
 
-// Logout
+// LOGOUT
 if (logoutButton) {
     logoutButton.addEventListener("click", async () => {
-        await signOut(auth);
+        try {
+            await signOut(auth);
+        } catch (error) {
+            console.error(error);
+            alert("Unable to logout.");
+        }
     });
 }
 
-// Load bookings from Firestore
+// LOAD BOOKINGS
 function loadBookings() {
+
     if (unsubscribeBookings) {
         unsubscribeBookings();
     }
 
-    bookingsList.innerHTML = "<p>Loading bookings...</p>";
+    if (bookingsList) {
+        bookingsList.innerHTML = "<p>Loading bookings...</p>";
+    }
 
     unsubscribeBookings = onSnapshot(
         collection(db, "bookings"),
-        (snapshot) => {
+
+        snapshot => {
+
             allBookings = snapshot.docs.map(document => ({
                 id: document.id,
                 ...document.data()
@@ -164,16 +207,21 @@ function loadBookings() {
             updateStatistics();
             applyFilters();
         },
-        (error) => {
+
+        error => {
             console.error("Booking loading error:", error);
-            bookingsList.innerHTML =
-                "<p>Unable to load bookings. Check Firestore permissions.</p>";
+
+            if (bookingsList) {
+                bookingsList.innerHTML =
+                    "<p>Unable to load bookings. Check Firestore permissions.</p>";
+            }
         }
     );
 }
 
-// Update dashboard statistics
+// UPDATE STATISTICS
 function updateStatistics() {
+
     const total = allBookings.length;
 
     const pending = allBookings.filter(
@@ -193,17 +241,18 @@ function updateStatistics() {
     if (acceptedCount) acceptedCount.textContent = accepted;
     if (rejectedCount) rejectedCount.textContent = rejected;
 
-    const now = new Date();
-    const today = getIndiaDate(now);
+    const today = getIndiaDate(new Date());
     const currentMonth = today.slice(0, 7);
 
     const todayBookings = allBookings.filter(booking => {
         const created = getDate(booking.createdAt);
+
         return created && getIndiaDate(created) === today;
     });
 
     const monthBookings = allBookings.filter(booking => {
         const created = getDate(booking.createdAt);
+
         return created && getIndiaDate(created).slice(0, 7) === currentMonth;
     });
 
@@ -214,25 +263,23 @@ function updateStatistics() {
 
     allBookings.forEach(booking => {
         const service = booking.service || "Other";
+
         serviceCounts[service] = (serviceCounts[service] || 0) + 1;
     });
 
-    let mostPopular = "No bookings";
-
     const services = Object.entries(serviceCounts);
 
-    if (services.length > 0) {
-        services.sort((a, b) => b[1] - a[1]);
-        mostPopular = services[0][0];
-    }
+    services.sort((a, b) => b[1] - a[1]);
 
     if (popularService) {
-        popularService.textContent = mostPopular;
+        popularService.textContent =
+            services.length > 0 ? services[0][0] : "No bookings";
     }
 }
 
-// Search and date filtering
+// APPLY FILTERS
 function applyFilters() {
+
     const searchText = bookingSearch
         ? bookingSearch.value.trim().toLowerCase()
         : "";
@@ -242,8 +289,9 @@ function applyFilters() {
         : "";
 
     const filteredBookings = allBookings.filter(booking => {
-        const name = (booking.name || "").toLowerCase();
-        const phone = (booking.phone || "").toLowerCase();
+
+        const name = String(booking.name || "").toLowerCase();
+        const phone = String(booking.phone || "").toLowerCase();
         const status = (booking.status || "Pending").toLowerCase();
 
         const matchesSearch =
@@ -263,19 +311,21 @@ function applyFilters() {
     renderBookings(filteredBookings);
 }
 
-// Search input
+// SEARCH
 if (bookingSearch) {
     bookingSearch.addEventListener("input", applyFilters);
 }
 
-// Appointment date filter
+// DATE FILTER
 if (bookingDateFilter) {
     bookingDateFilter.addEventListener("change", applyFilters);
 }
 
-// Clear all filters
+// CLEAR FILTERS
 if (clearFiltersButton) {
+
     clearFiltersButton.addEventListener("click", () => {
+
         if (bookingSearch) bookingSearch.value = "";
         if (bookingDateFilter) bookingDateFilter.value = "";
 
@@ -292,9 +342,11 @@ if (clearFiltersButton) {
     });
 }
 
-// Status filter buttons
+// STATUS FILTER BUTTONS
 document.querySelectorAll(".filter-btn").forEach(button => {
+
     button.addEventListener("click", () => {
+
         currentStatusFilter = button.dataset.filter || "All";
 
         document.querySelectorAll(".filter-btn").forEach(item => {
@@ -307,8 +359,9 @@ document.querySelectorAll(".filter-btn").forEach(button => {
     });
 });
 
-// Display bookings
+// DISPLAY BOOKINGS
 function renderBookings(bookings) {
+
     if (!bookingsList) return;
 
     if (bookings.length === 0) {
@@ -317,15 +370,20 @@ function renderBookings(bookings) {
     }
 
     bookingsList.innerHTML = bookings.map(booking => {
+
         const status = booking.status || "Pending";
 
         return `
             <div class="booking-card">
+
                 <h3>${escapeHTML(booking.name || "No name")}</h3>
 
                 <p><strong>Phone:</strong> ${escapeHTML(booking.phone)}</p>
+
                 <p><strong>Service:</strong> ${escapeHTML(booking.service)}</p>
+
                 <p><strong>Appointment Date:</strong> ${escapeHTML(booking.date)}</p>
+
                 <p><strong>Status:</strong> ${escapeHTML(status)}</p>
 
                 <p><strong>Message:</strong> ${escapeHTML(booking.message || "-")}</p>
@@ -339,43 +397,53 @@ function renderBookings(bookings) {
                 <p>Blouse Length: ${escapeHTML(booking.blouseLength || "-")}</p>
 
                 <div class="booking-actions">
-                    <button onclick="updateBookingStatus('${booking.id}', 'Accepted')">
+
+                    <button onclick="updateBookingStatus('${escapeHTML(booking.id)}', 'Accepted')">
                         Accept
                     </button>
 
-                    <button onclick="updateBookingStatus('${booking.id}', 'Rejected')">
+                    <button onclick="updateBookingStatus('${escapeHTML(booking.id)}', 'Rejected')">
                         Reject
                     </button>
 
-                    <button onclick="printBooking('${booking.id}')">
+                    <button onclick="printBooking('${escapeHTML(booking.id)}')">
                         Print
                     </button>
 
-                    <button onclick="contactCustomer('${booking.id}')">
+                    <button onclick="contactCustomer('${escapeHTML(booking.id)}')">
                         WhatsApp
                     </button>
+
                 </div>
+
             </div>
         `;
+
     }).join("");
 }
 
-// Accept or reject booking
+// ACCEPT / REJECT
 window.updateBookingStatus = async function (bookingId, status) {
+
     try {
+
         await updateDoc(doc(db, "bookings", bookingId), {
             status: status
         });
 
         alert("Booking " + status + " successfully!");
+
     } catch (error) {
+
         console.error(error);
+
         alert("Unable to update booking status.");
     }
 };
 
-// Print individual booking
+// PRINT BOOKING
 window.printBooking = function (bookingId) {
+
     const booking = allBookings.find(item => item.id === bookingId);
 
     if (!booking) {
@@ -416,6 +484,7 @@ window.printBooking = function (bookingId) {
         <html>
         <head>
             <title>Booking Details</title>
+
             <style>
                 body {
                     font-family: Arial, sans-serif;
@@ -423,7 +492,7 @@ window.printBooking = function (bookingId) {
                     color: #222;
                 }
 
-                h1 {
+                h1, h2 {
                     text-align: center;
                 }
 
@@ -450,13 +519,21 @@ window.printBooking = function (bookingId) {
                     }
                 }
             </style>
+
         </head>
+
         <body>
+
             <h1>Sree Meenakshi Tailoring</h1>
+
             <h2>Customer Booking Details</h2>
+
             <table>${rows}</table>
-            <p style="margin-top:30px;">Thank you for choosing us!</p>
+
+            <p>Thank you for choosing us!</p>
+
             <button onclick="window.print()">Print Booking</button>
+
         </body>
         </html>
     `);
@@ -464,8 +541,9 @@ window.printBooking = function (bookingId) {
     printWindow.document.close();
 };
 
-// WhatsApp contact
+// WHATSAPP CONTACT
 window.contactCustomer = function (bookingId) {
+
     const booking = allBookings.find(item => item.id === bookingId);
 
     if (!booking || !booking.phone) {
@@ -475,15 +553,18 @@ window.contactCustomer = function (bookingId) {
 
     const phone = String(booking.phone).replace(/\D/g, "");
 
-    const message = `Hello ${booking.name || "Customer"}, this is Sree Meenakshi Tailoring regarding your ${booking.service || "tailoring"} booking.`;
+    const message =
+        `Hello ${booking.name || "Customer"}, this is Sree Meenakshi Tailoring regarding your ${booking.service || "tailoring"} booking.`;
 
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    const url =
+        `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
     window.open(url, "_blank");
 };
 
-// Refresh button
+// REFRESH BOOKINGS
 if (refreshButton) {
+
     refreshButton.addEventListener("click", () => {
         loadBookings();
     });
