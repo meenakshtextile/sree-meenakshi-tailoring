@@ -60,8 +60,8 @@
         </header>
 
 
-        <!-- BOOKING STATISTICS -->
-        <h2>Booking Overview</h2>
+        <!-- BUSINESS ANALYTICS -->
+        <h2>Business Analytics</h2>
 
         <div class="stats-container">
 
@@ -106,30 +106,66 @@
         <!-- CUSTOMER BOOKINGS -->
         <h2>Customer Bookings</h2>
 
-        <!-- BOOKING FILTERS -->
+
+        <!-- SEARCH AND DATE FILTER -->
+        <div class="booking-search">
+
+            <input
+                type="text"
+                id="bookingSearch"
+                placeholder="Search customer name or phone..."
+            >
+
+            <input
+                type="date"
+                id="bookingDateFilter"
+            >
+
+            <button
+                type="button"
+                id="clearFiltersButton">
+                Clear Filters
+            </button>
+
+        </div>
+
+
+        <!-- STATUS FILTERS -->
         <div class="filter-container">
 
-            <button class="filter-btn active" data-filter="All">
+            <button
+                class="filter-btn active"
+                data-filter="All"
+                type="button">
                 All
             </button>
 
-            <button class="filter-btn" data-filter="Pending">
+            <button
+                class="filter-btn"
+                data-filter="Pending"
+                type="button">
                 Pending
             </button>
 
-            <button class="filter-btn" data-filter="Accepted">
+            <button
+                class="filter-btn"
+                data-filter="Accepted"
+                type="button">
                 Accepted
             </button>
 
-            <button class="filter-btn" data-filter="Rejected">
+            <button
+                class="filter-btn"
+                data-filter="Rejected"
+                type="button">
                 Rejected
             </button>
 
         </div>
 
 
-        <!-- REFRESH BOOKINGS -->
-        <button id="refreshButton">
+        <!-- REFRESH BUTTON -->
+        <button id="refreshButton" type="button">
             Refresh Bookings
         </button>
 
@@ -142,7 +178,7 @@
     </section>
 
 
-    <!-- FIREBASE ADMIN JAVASCRIPT -->
+    <!-- ADMIN JAVASCRIPT -->
     <script type="module" src="admin.js"></script>
 
 </body>
