@@ -3,8 +3,8 @@ import { db, auth } from "./firebase.js";
 
 import {
     signInWithEmailAndPassword,
-    onAuthStateChanged,
-    signOut
+    signOut,
+    onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 
 import {
@@ -15,48 +15,60 @@ import {
     onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
-
-// HTML ELEMENTS
-const loginSection = document.getElementById("loginSection");
-const dashboardSection = document.getElementById("dashboardSection");
+// HTML elements
 const loginForm = document.getElementById("adminLoginForm");
 const loginMessage = document.getElementById("loginMessage");
-const bookingsList = document.getElementById("bookingsList");
+const loginSection = document.getElementById("loginSection");
+const dashboardSection = document.getElementById("dashboardSection");
 const logoutButton = document.getElementById("logoutButton");
+
+const bookingsList = document.getElementById("bookingsList");
 const refreshButton = document.getElementById("refreshButton");
 
+const bookingSearch = document.getElementById("bookingSearch");
+const bookingDateFilter = document.getElementById("bookingDateFilter");
+const clearFiltersButton = document.getElementById("clearFiltersButton");
+
+// Statistics
 const totalCount = document.getElementById("totalCount");
 const pendingCount = document.getElementById("pendingCount");
 const acceptedCount = document.getElementById("acceptedCount");
 const rejectedCount = document.getElementById("rejectedCount");
 
-// NEW ANALYTICS ELEMENTS
 const todayCount = document.getElementById("todayCount");
 const monthlyCount = document.getElementById("monthlyCount");
 const popularService = document.getElementById("popularService");
 
-const filterButtons = document.querySelectorAll(".filter-btn");
-
-let unsubscribeBookings = null;
 let allBookings = [];
-let currentFilter = "All";
+let currentStatusFilter = "All";
+let unsubscribeBookings = null;
 
+// Escape customer data before displaying it as HTML
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
 
-// INDIA DATE HELPER
-function getIndiaDate(timestamp) {
-
+// Convert Firestore timestamp to Date
+function getDate(timestamp) {
     if (!timestamp) return null;
 
-    let date;
-
     if (typeof timestamp.toDate === "function") {
-        date = timestamp.toDate();
-    } else if (timestamp instanceof Date) {
-        date = timestamp;
-    } else {
-        return null;
+        return timestamp.toDate();
     }
 
+    const date = new Date(timestamp);
+
+    return isNaN(date.getTime()) ? null : date;
+}
+
+// Indian date for analytics
+function getIndiaDate(date) {
     return new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Kolkata",
         year: "numeric",
@@ -65,393 +77,414 @@ function getIndiaDate(timestamp) {
     }).format(date);
 }
 
+// Login
+if (loginForm) {
+    loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
 
-// ADMIN LOGIN
-loginForm.addEventListener("submit", async (event) => {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
 
-    event.preventDefault();
+        try {
+            loginMessage.textContent = "Logging in...";
 
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
+            await signInWithEmailAndPassword(auth, email, password);
 
-    loginMessage.textContent = "Logging in...";
+        } catch (error) {
+            loginMessage.textContent = "Login failed: " + error.message;
+        }
+    });
+}
 
-    try {
-
-        await signInWithEmailAndPassword(auth, email, password);
-
-        loginMessage.textContent = "";
-
-    } catch (error) {
-
-        console.error("Login error:", error);
-
-        loginMessage.textContent =
-            "Login failed: " + error.message;
-
-    }
-
-});
-
-
-// CHECK ADMIN ACCESS
+// Check whether logged-in user is an admin
 onAuthStateChanged(auth, async (user) => {
+    if (user) {
+        try {
+            const adminRef = doc(db, "admins", user.uid);
+            const adminSnapshot = await getDoc(adminRef);
 
-    if (unsubscribeBookings) {
-        unsubscribeBookings();
-        unsubscribeBookings = null;
-    }
+            if (adminSnapshot.exists()) {
+                loginSection.style.display = "none";
+                dashboardSection.style.display = "block";
 
-    if (!user) {
+                if (loginMessage) loginMessage.textContent = "";
 
-        loginSection.hidden = false;
-        dashboardSection.hidden = true;
+                loadBookings();
+            } else {
+                alert("You are not an authorized admin.");
 
-        return;
-    }
-
-    try {
-
-        const adminRef = doc(db, "admins", user.uid);
-        const adminSnapshot = await getDoc(adminRef);
-
-        if (!adminSnapshot.exists()) {
-
+                await signOut(auth);
+            }
+        } catch (error) {
+            console.error("Admin verification error:", error);
+            alert("Unable to verify admin access.");
             await signOut(auth);
-
-            loginMessage.textContent =
-                "Access denied. Admin only.";
-
-            return;
+        }
+    } else {
+        if (unsubscribeBookings) {
+            unsubscribeBookings();
+            unsubscribeBookings = null;
         }
 
-        loginSection.hidden = true;
-        dashboardSection.hidden = false;
-
-        loadBookings();
-
-    } catch (error) {
-
-        console.error("Admin verification error:", error);
-
-        bookingsList.textContent =
-            "Unable to verify admin access.";
-
+        loginSection.style.display = "block";
+        dashboardSection.style.display = "none";
     }
-
 });
 
+// Logout
+if (logoutButton) {
+    logoutButton.addEventListener("click", async () => {
+        await signOut(auth);
+    });
+}
 
-// LOAD BOOKINGS FROM FIREBASE
+// Load bookings from Firestore
 function loadBookings() {
-
     if (unsubscribeBookings) {
         unsubscribeBookings();
     }
 
-    bookingsList.textContent = "Loading bookings...";
+    bookingsList.innerHTML = "<p>Loading bookings...</p>";
 
     unsubscribeBookings = onSnapshot(
         collection(db, "bookings"),
-
         (snapshot) => {
-
-            allBookings = snapshot.docs.map(item => ({
-                id: item.id,
-                ...item.data()
+            allBookings = snapshot.docs.map(document => ({
+                id: document.id,
+                ...document.data()
             }));
 
-            // NEWEST BOOKINGS FIRST
             allBookings.sort((a, b) => {
+                const dateA = getDate(a.createdAt)?.getTime() || 0;
+                const dateB = getDate(b.createdAt)?.getTime() || 0;
 
-                const timeA = a.createdAt?.toMillis?.() || 0;
-                const timeB = b.createdAt?.toMillis?.() || 0;
-
-                return timeB - timeA;
-
+                return dateB - dateA;
             });
 
             updateStatistics();
-            renderBookings();
-
+            applyFilters();
         },
-
         (error) => {
-
-            console.error("Booking error:", error);
-
-            bookingsList.textContent =
-                "Unable to receive bookings. Check Firestore rules.";
-
+            console.error("Booking loading error:", error);
+            bookingsList.innerHTML =
+                "<p>Unable to load bookings. Check Firestore permissions.</p>";
         }
     );
-
 }
 
-
-// UPDATE ALL STATISTICS
+// Update dashboard statistics
 function updateStatistics() {
+    const total = allBookings.length;
 
-    // EXISTING STATISTICS
-    totalCount.textContent = allBookings.length;
+    const pending = allBookings.filter(
+        booking => (booking.status || "Pending").toLowerCase() === "pending"
+    ).length;
 
-    pendingCount.textContent =
-        allBookings.filter(b => b.status === "Pending").length;
+    const accepted = allBookings.filter(
+        booking => (booking.status || "").toLowerCase() === "accepted"
+    ).length;
 
-    acceptedCount.textContent =
-        allBookings.filter(b => b.status === "Accepted").length;
+    const rejected = allBookings.filter(
+        booking => (booking.status || "").toLowerCase() === "rejected"
+    ).length;
 
-    rejectedCount.textContent =
-        allBookings.filter(b => b.status === "Rejected").length;
+    if (totalCount) totalCount.textContent = total;
+    if (pendingCount) pendingCount.textContent = pending;
+    if (acceptedCount) acceptedCount.textContent = accepted;
+    if (rejectedCount) rejectedCount.textContent = rejected;
 
-
-    // CURRENT INDIA DATE
     const now = new Date();
-
     const today = getIndiaDate(now);
+    const currentMonth = today.slice(0, 7);
 
-    const month = today.substring(0, 7);
-
-
-    // TODAY'S BOOKINGS
     const todayBookings = allBookings.filter(booking => {
-
-        return getIndiaDate(booking.createdAt) === today;
-
+        const created = getDate(booking.createdAt);
+        return created && getIndiaDate(created) === today;
     });
 
-    todayCount.textContent = todayBookings.length;
-
-
-    // THIS MONTH'S BOOKINGS
     const monthBookings = allBookings.filter(booking => {
-
-        const bookingDate = getIndiaDate(booking.createdAt);
-
-        return bookingDate && bookingDate.startsWith(month);
-
+        const created = getDate(booking.createdAt);
+        return created && getIndiaDate(created).slice(0, 7) === currentMonth;
     });
 
-    monthlyCount.textContent = monthBookings.length;
+    if (todayCount) todayCount.textContent = todayBookings.length;
+    if (monthlyCount) monthlyCount.textContent = monthBookings.length;
 
-
-    // MOST POPULAR SERVICE
     const serviceCounts = {};
 
     allBookings.forEach(booking => {
-
-        const service = String(booking.service || "").trim();
-
-        if (service) {
-
-            serviceCounts[service] =
-                (serviceCounts[service] || 0) + 1;
-
-        }
-
+        const service = booking.service || "Other";
+        serviceCounts[service] = (serviceCounts[service] || 0) + 1;
     });
+
+    let mostPopular = "No bookings";
 
     const services = Object.entries(serviceCounts);
 
-    if (services.length === 0) {
-
-        popularService.textContent = "-";
-
-    } else {
-
+    if (services.length > 0) {
         services.sort((a, b) => b[1] - a[1]);
-
-        popularService.textContent =
-            services[0][0] + " (" + services[0][1] + ")";
-
+        mostPopular = services[0][0];
     }
 
+    if (popularService) {
+        popularService.textContent = mostPopular;
+    }
 }
 
+// Search and date filtering
+function applyFilters() {
+    const searchText = bookingSearch
+        ? bookingSearch.value.trim().toLowerCase()
+        : "";
 
-// DISPLAY BOOKINGS
-function renderBookings() {
+    const selectedDate = bookingDateFilter
+        ? bookingDateFilter.value
+        : "";
 
-    bookingsList.replaceChildren();
+    const filteredBookings = allBookings.filter(booking => {
+        const name = (booking.name || "").toLowerCase();
+        const phone = (booking.phone || "").toLowerCase();
+        const status = (booking.status || "Pending").toLowerCase();
 
-    const filteredBookings = currentFilter === "All"
-        ? allBookings
-        : allBookings.filter(b => b.status === currentFilter);
+        const matchesSearch =
+            name.includes(searchText) ||
+            phone.includes(searchText);
 
-    if (filteredBookings.length === 0) {
+        const matchesStatus =
+            currentStatusFilter === "All" ||
+            status === currentStatusFilter.toLowerCase();
 
-        bookingsList.textContent =
-            "No " + currentFilter.toLowerCase() + " bookings found.";
+        const matchesDate =
+            !selectedDate || booking.date === selectedDate;
 
-        return;
-    }
-
-    filteredBookings.forEach(booking => {
-
-        const card = document.createElement("div");
-        card.className = "booking-card";
-
-        const heading = document.createElement("h3");
-        heading.textContent = booking.name || "Customer";
-
-        card.appendChild(heading);
-
-        const fields = [
-            ["Phone", booking.phone],
-            ["Service", booking.service],
-            ["Date", booking.date],
-            ["Status", booking.status],
-            ["Message", booking.message],
-            ["Chest", booking.chest],
-            ["Waist", booking.waist],
-            ["Shoulder", booking.shoulder],
-            ["Sleeve", booking.sleeve],
-            ["Blouse Length", booking.blouseLength]
-        ];
-
-        fields.forEach(([label, value]) => {
-
-            if (value !== undefined && value !== "") {
-
-                const p = document.createElement("p");
-                p.textContent = `${label}: ${value}`;
-
-                card.appendChild(p);
-
-            }
-
-        });
-
-
-        // ACCEPT BUTTON
-        const acceptButton = document.createElement("button");
-
-        acceptButton.textContent = "Accept";
-        acceptButton.disabled = booking.status === "Accepted";
-
-        acceptButton.onclick = async () => {
-
-            await changeBookingStatus(booking.id, "Accepted");
-
-        };
-
-        card.appendChild(acceptButton);
-
-
-        // REJECT BUTTON
-        const rejectButton = document.createElement("button");
-
-        rejectButton.textContent = "Reject";
-        rejectButton.style.background = "red";
-        rejectButton.style.marginLeft = "8px";
-        rejectButton.disabled = booking.status === "Rejected";
-
-        rejectButton.onclick = async () => {
-
-            await changeBookingStatus(booking.id, "Rejected");
-
-        };
-
-        card.appendChild(rejectButton);
-
-
-        // WHATSAPP CONTACT BUTTON
-        if (booking.phone) {
-
-            const whatsappButton = document.createElement("button");
-
-            whatsappButton.textContent = "Contact Customer";
-            whatsappButton.style.marginLeft = "8px";
-
-            whatsappButton.onclick = () => {
-
-                const phone = String(booking.phone).replace(/\D/g, "");
-
-                const message =
-                    `Hello ${booking.name || "Customer"}, this is Sree Meenakshi Tailoring regarding your ${booking.service || "booking"}.`;
-
-                const url =
-                    `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-
-                window.open(url, "_blank");
-
-            };
-
-            card.appendChild(whatsappButton);
-
-        }
-
-        bookingsList.appendChild(card);
-
+        return matchesSearch && matchesStatus && matchesDate;
     });
 
+    renderBookings(filteredBookings);
 }
 
-
-// CHANGE BOOKING STATUS
-async function changeBookingStatus(bookingId, newStatus) {
-
-    try {
-
-        await updateDoc(
-            doc(db, "bookings", bookingId),
-            {
-                status: newStatus
-            }
-        );
-
-        alert("Booking " + newStatus + " successfully!");
-
-    } catch (error) {
-
-        console.error("Update error:", error);
-
-        alert("Unable to update booking. Check Firestore rules.");
-
-    }
-
+// Search input
+if (bookingSearch) {
+    bookingSearch.addEventListener("input", applyFilters);
 }
 
+// Appointment date filter
+if (bookingDateFilter) {
+    bookingDateFilter.addEventListener("change", applyFilters);
+}
 
-// FILTER BOOKINGS
-filterButtons.forEach(button => {
+// Clear all filters
+if (clearFiltersButton) {
+    clearFiltersButton.addEventListener("click", () => {
+        if (bookingSearch) bookingSearch.value = "";
+        if (bookingDateFilter) bookingDateFilter.value = "";
 
+        currentStatusFilter = "All";
+
+        document.querySelectorAll(".filter-btn").forEach(button => {
+            button.classList.toggle(
+                "active",
+                button.dataset.filter === "All"
+            );
+        });
+
+        applyFilters();
+    });
+}
+
+// Status filter buttons
+document.querySelectorAll(".filter-btn").forEach(button => {
     button.addEventListener("click", () => {
+        currentStatusFilter = button.dataset.filter || "All";
 
-        currentFilter = button.dataset.filter;
-
-        filterButtons.forEach(btn => {
-            btn.classList.remove("active");
+        document.querySelectorAll(".filter-btn").forEach(item => {
+            item.classList.remove("active");
         });
 
         button.classList.add("active");
 
-        renderBookings();
-
+        applyFilters();
     });
-
 });
 
+// Display bookings
+function renderBookings(bookings) {
+    if (!bookingsList) return;
 
-// REFRESH BOOKINGS
-refreshButton.addEventListener("click", () => {
-
-    loadBookings();
-
-});
-
-
-// ADMIN LOGOUT
-logoutButton.addEventListener("click", async () => {
-
-    try {
-
-        await signOut(auth);
-
-    } catch (error) {
-
-        console.error("Logout error:", error);
-
+    if (bookings.length === 0) {
+        bookingsList.innerHTML = "<p>No matching bookings found.</p>";
+        return;
     }
 
-});
+    bookingsList.innerHTML = bookings.map(booking => {
+        const status = booking.status || "Pending";
+
+        return `
+            <div class="booking-card">
+                <h3>${escapeHTML(booking.name || "No name")}</h3>
+
+                <p><strong>Phone:</strong> ${escapeHTML(booking.phone)}</p>
+                <p><strong>Service:</strong> ${escapeHTML(booking.service)}</p>
+                <p><strong>Appointment Date:</strong> ${escapeHTML(booking.date)}</p>
+                <p><strong>Status:</strong> ${escapeHTML(status)}</p>
+
+                <p><strong>Message:</strong> ${escapeHTML(booking.message || "-")}</p>
+
+                <h4>Measurements</h4>
+
+                <p>Chest: ${escapeHTML(booking.chest || "-")}</p>
+                <p>Waist: ${escapeHTML(booking.waist || "-")}</p>
+                <p>Shoulder: ${escapeHTML(booking.shoulder || "-")}</p>
+                <p>Sleeve: ${escapeHTML(booking.sleeve || "-")}</p>
+                <p>Blouse Length: ${escapeHTML(booking.blouseLength || "-")}</p>
+
+                <div class="booking-actions">
+                    <button onclick="updateBookingStatus('${booking.id}', 'Accepted')">
+                        Accept
+                    </button>
+
+                    <button onclick="updateBookingStatus('${booking.id}', 'Rejected')">
+                        Reject
+                    </button>
+
+                    <button onclick="printBooking('${booking.id}')">
+                        Print
+                    </button>
+
+                    <button onclick="contactCustomer('${booking.id}')">
+                        WhatsApp
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+// Accept or reject booking
+window.updateBookingStatus = async function (bookingId, status) {
+    try {
+        await updateDoc(doc(db, "bookings", bookingId), {
+            status: status
+        });
+
+        alert("Booking " + status + " successfully!");
+    } catch (error) {
+        console.error(error);
+        alert("Unable to update booking status.");
+    }
+};
+
+// Print individual booking
+window.printBooking = function (bookingId) {
+    const booking = allBookings.find(item => item.id === bookingId);
+
+    if (!booking) {
+        alert("Booking not found.");
+        return;
+    }
+
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+        alert("Please allow pop-ups to print the booking.");
+        return;
+    }
+
+    const fields = [
+        ["Customer Name", booking.name],
+        ["Phone Number", booking.phone],
+        ["Service", booking.service],
+        ["Appointment Date", booking.date],
+        ["Status", booking.status || "Pending"],
+        ["Message", booking.message],
+        ["Chest", booking.chest],
+        ["Waist", booking.waist],
+        ["Shoulder", booking.shoulder],
+        ["Sleeve", booking.sleeve],
+        ["Blouse Length", booking.blouseLength]
+    ];
+
+    const rows = fields.map(([label, value]) => `
+        <tr>
+            <th>${escapeHTML(label)}</th>
+            <td>${escapeHTML(value || "-")}</td>
+        </tr>
+    `).join("");
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Booking Details</title>
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    padding: 30px;
+                    color: #222;
+                }
+
+                h1 {
+                    text-align: center;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 25px;
+                }
+
+                th, td {
+                    border: 1px solid #ccc;
+                    padding: 12px;
+                    text-align: left;
+                }
+
+                th {
+                    width: 35%;
+                    background: #f2f2f2;
+                }
+
+                @media print {
+                    button {
+                        display: none;
+                    }
+                }
+            </style>
+        </head>
+        <body>
+            <h1>Sree Meenakshi Tailoring</h1>
+            <h2>Customer Booking Details</h2>
+            <table>${rows}</table>
+            <p style="margin-top:30px;">Thank you for choosing us!</p>
+            <button onclick="window.print()">Print Booking</button>
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+};
+
+// WhatsApp contact
+window.contactCustomer = function (bookingId) {
+    const booking = allBookings.find(item => item.id === bookingId);
+
+    if (!booking || !booking.phone) {
+        alert("Customer phone number not found.");
+        return;
+    }
+
+    const phone = String(booking.phone).replace(/\D/g, "");
+
+    const message = `Hello ${booking.name || "Customer"}, this is Sree Meenakshi Tailoring regarding your ${booking.service || "tailoring"} booking.`;
+
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+
+    window.open(url, "_blank");
+};
+
+// Refresh button
+if (refreshButton) {
+    refreshButton.addEventListener("click", () => {
+        loadBookings();
+    });
+}
