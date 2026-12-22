@@ -4,17 +4,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Sree Meenakshi Tailoring | Melur</title>
+
   <meta name="description" content="Sree Meenakshi Tailoring offers blouse stitching, designer blouses, lehenga, tops and custom tailoring in Melur.">
+
   <link rel="stylesheet" href="style.css">
 
+  <!-- GOOGLE ANALYTICS 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DXNHFFGQV1"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-DXNHFFGQV1');
+  </script>
+  <!-- END GOOGLE ANALYTICS -->
+
   <style>
-    #modelSection[hidden], #measurementSection[hidden],
+    #modelSection[hidden],
+    #measurementSection[hidden],
     #varietySection[hidden] {
       display: none !important;
     }
 
-    #modelSection, #measurementSection, #varietySection {
+    #modelSection,
+    #measurementSection,
+    #varietySection {
       width: 100%;
       margin: 15px 0;
     }
@@ -115,10 +131,13 @@
   <section class="hero" id="home">
     <div class="hero-content">
       <p class="small-title">WELCOME TO OUR BOUTIQUE</p>
+
       <h1>Beautiful Stitching.<br>Perfect Fitting.</h1>
+
       <p class="hero-description">
         Bringing your fashion dreams to life with beautiful designs and perfect stitching.
       </p>
+
       <a href="#services" class="main-button">Explore Services</a>
     </div>
 
@@ -132,6 +151,7 @@
   <section class="about section" id="about">
     <p class="small-title">ABOUT OUR SHOP</p>
     <h2>Welcome to Sree Meenakshi Tailoring</h2>
+
     <p>
       We offer beautiful tailoring services with attention to detail,
       comfortable fitting and elegant designs. Your style and satisfaction are our priority.
@@ -189,6 +209,7 @@
     <p>Explore our tailoring collections.</p>
 
     <div class="gallery-container">
+
       <div class="gallery-card">
         <img src="normal-blouse.jpg.jpg" alt="Normal Blouse">
         <h3>Normal Blouse</h3>
@@ -218,21 +239,34 @@
         <img src="tops.jpg.jpg" alt="Tops and Kurtis">
         <h3>Tops & Kurtis</h3>
       </div>
+
     </div>
   </section>
 
   <section class="booking section" id="booking">
     <h2>Book Your Stitching</h2>
-    <p>Choose a design, provide your measurements and submit your booking.</p>
+
+    <p>
+      Choose a design, provide your measurements and submit your booking.
+    </p>
 
     <form id="bookingForm">
 
-      <input type="text" id="customerName"
-        placeholder="Your Name" required>
+      <input
+        type="text"
+        id="customerName"
+        placeholder="Your Name"
+        required
+      >
 
-      <input type="tel" id="customerPhone"
+      <input
+        type="tel"
+        id="customerPhone"
         placeholder="Mobile Number"
-        pattern="[0-9]{10}" maxlength="10" required>
+        pattern="[0-9]{10}"
+        maxlength="10"
+        required
+      >
 
       <select id="service" required>
         <option value="">Select Stitching Category</option>
@@ -254,6 +288,7 @@
         <div id="modelCards"></div>
 
         <label for="dressModel">Selected Model</label>
+
         <select id="dressModel">
           <option value="">Select a model above</option>
         </select>
@@ -261,6 +296,7 @@
 
       <div id="varietySection" hidden>
         <h3 id="varietyHeading">Choose Design Variety</h3>
+
         <select id="dressVariety">
           <option value="">Select a variety</option>
         </select>
@@ -270,6 +306,7 @@
 
       <div id="measurementSection" hidden>
         <h3 id="measurementTitle">Dress Measurements (inches)</h3>
+
         <p>
           Enter body measurements in inches.
           The tailor will confirm fitting before stitching.
@@ -278,8 +315,10 @@
         <div id="measurementFields"></div>
       </div>
 
-      <textarea id="customerMessage"
-        placeholder="Enter your requirements"></textarea>
+      <textarea
+        id="customerMessage"
+        placeholder="Enter your requirements"
+      ></textarea>
 
       <button type="submit" class="main-button">
         Submit Booking
@@ -310,6 +349,7 @@
   <footer>
     <h3>Sree Meenakshi Tailoring</h3>
     <p>Elegance in Every Stitch.</p>
+
     <p>© 2026 Sree Meenakshi Tailoring. All Rights Reserved.</p>
   </footer>
 
