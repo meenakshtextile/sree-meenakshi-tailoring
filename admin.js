@@ -16,7 +16,8 @@ import {
   updateDoc,
   deleteDoc,
   onSnapshot,
-  serverTimestamp
+  serverTimestamp,
+  writeBatch
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
 // LOGIN ELEMENTS
@@ -29,6 +30,12 @@ const logoutButton = document.getElementById("logoutButton");
 // BOOKING ELEMENTS
 const bookingsList = document.getElementById("bookingsList");
 const bookingFilter = document.getElementById("bookingFilter");
+
+// REVIEW ELEMENTS
+const adminReviewsList = document.getElementById("adminReviewsList");
+const totalReviewsElement = document.getElementById("totalReviews");
+const pendingReviewsElement = document.getElementById("pendingReviews");
+const approvedReviewsElement = document.getElementById("approvedReviews");
 
 // CATALOGUE ELEMENTS
 const catalogueForm = document.getElementById("catalogueForm");
@@ -46,8 +53,19 @@ const installStarterButton = document.getElementById("installStarterButton");
 
 let unsubscribeBookings = null;
 let unsubscribeCatalogue = null;
+let unsubscribeReviews = null;
+
 let allBookings = [];
 let allCatalogue = [];
+let allReviews = [];
+
+// Shop contact number in international format
+const WHATSAPP_NUMBER = "918608731929";
+
+// SHOP DETAILS FOR PRINT RECEIPT
+const SHOP_NAME = "Sree Meenakshi Tailoring";
+const SHOP_LOCATION = "Melur, Madurai, Tamil Nadu";
+const SHOP_PHONE = "+91 86087 31929";
 
 // STARTER CATALOGUE
 const starterModels = {
@@ -161,7 +179,10 @@ const defaultMeasurements = {
   ]
 };
 
+// ======================================
 // LOGIN
+// ======================================
+
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -199,13 +220,17 @@ onAuthStateChanged(auth, async user => {
     }
 
     showDashboard();
+
     startBookingListener();
     startCatalogueListener();
+    startReviewsListener();
 
   } catch (error) {
     console.error("Admin verification error:", error);
+
     loginError.textContent =
       "Unable to verify admin access. Check Firestore rules.";
+
     await signOut(auth);
     showLogin();
   }
@@ -231,6 +256,7 @@ logoutButton.addEventListener("click", async () => {
   }
 });
 
+// STOP ALL LISTENERS
 function stopListeners() {
   if (unsubscribeBookings) {
     unsubscribeBookings();
@@ -241,7 +267,20 @@ function stopListeners() {
     unsubscribeCatalogue();
     unsubscribeCatalogue = null;
   }
+
+  if (unsubscribeReviews) {
+    unsubscribeReviews();
+    unsubscribeReviews = null;
+  }
+
+  allBookings = [];
+  allCatalogue = [];
+  allReviews = [];
 }
+
+// ======================================
+// BOOKING MANAGEMENT
+// ======================================
 
 // BOOKING LISTENER
 function startBookingListener() {
@@ -268,22 +307,40 @@ function startBookingListener() {
 
 // BOOKING STATISTICS
 function updateBookingStats() {
+  const count = status =>
+    allBookings.filter(item => item.status === status).length;
+
   document.getElementById("totalBookings").textContent =
     allBookings.length;
 
   document.getElementById("pendingBookings").textContent =
-    allBookings.filter(item => item.status === "Pending").length;
+    count("Pending");
 
   document.getElementById("acceptedBookings").textContent =
-    allBookings.filter(item => item.status === "Accepted").length;
+    count("Accepted");
 
   document.getElementById("rejectedBookings").textContent =
-    allBookings.filter(item => item.status === "Rejected").length;
+    count("Rejected");
+
+  const stitchingElement =
+    document.getElementById("stitchingBookings");
+
+  const completedElement =
+    document.getElementById("completedBookings");
+
+  if (stitchingElement) {
+    stitchingElement.textContent = count("Stitching");
+  }
+
+  if (completedElement) {
+    completedElement.textContent = count("Completed");
+  }
 }
 
 // FILTER BOOKINGS
 bookingFilter.addEventListener("change", displayBookings);
 
+// DISPLAY BOOKINGS
 function displayBookings() {
   bookingsList.innerHTML = "";
 
@@ -303,9 +360,10 @@ function displayBookings() {
     card.className = "booking-card";
 
     const heading = document.createElement("h3");
-    heading.textContent = booking.customerName || "Customer";
+    heading.textContent = booking.customerName || "Client";
     card.appendChild(heading);
 
+    addText(card, "Booking ID: ", booking.id);
     addText(card, "Phone: ", booking.customerPhone);
     addText(card, "Category: ", booking.service);
     addText(card, "Model: ", booking.model);
@@ -324,17 +382,7 @@ function displayBookings() {
       card.appendChild(image);
     }
 
-    const measurements = booking.measurements || {};
-
-    // SUPPORT OLDER BOOKING DOCUMENTS
-    if (Object.keys(measurements).length === 0) {
-      [
-        "chest", "waist", "shoulder", "sleeve",
-        "blouseLength"
-      ].forEach(key => {
-        if (booking[key]) measurements[key] = booking[key];
-      });
-    }
+    const measurements = getBookingMeasurements(booking);
 
     const measurementHeading = document.createElement("h4");
     measurementHeading.textContent = "Measurements";
@@ -348,7 +396,7 @@ function displayBookings() {
       addText(card, "", "No measurements entered.");
     }
 
-    addText(card, "Customer Requirements: ", booking.customerMessage);
+    addText(card, "Client Requirements: ", booking.customerMessage);
 
     const status = document.createElement("p");
     status.textContent =
@@ -359,78 +407,95 @@ function displayBookings() {
     const actions = document.createElement("div");
     actions.className = "booking-actions";
 
-    // ACCEPT BUTTON
-    const acceptButton = document.createElement("button");
-    acceptButton.type = "button";
-    acceptButton.textContent = "Accept";
-    acceptButton.addEventListener("click", () => {
-      changeBookingStatus(booking.id, "Accepted");
-    });
+    const statusOptions = [
+      "Pending",
+      "Accepted",
+      "Stitching",
+      "Completed",
+      "Rejected"
+    ];
 
-    // REJECT BUTTON
-    const rejectButton = document.createElement("button");
-    rejectButton.type = "button";
-    rejectButton.textContent = "Reject";
-    rejectButton.addEventListener("click", () => {
-      changeBookingStatus(booking.id, "Rejected");
-    });
+    statusOptions.forEach(newStatus => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = newStatus;
 
-    // WHATSAPP BUTTON
-    const whatsappButton = document.createElement("button");
-    whatsappButton.type = "button";
-    whatsappButton.textContent = "WhatsApp Customer";
-    whatsappButton.addEventListener("click", () => {
-      contactCustomer(booking);
+      if (newStatus === booking.status) {
+        button.disabled = true;
+        button.textContent += " ✓";
+      }
+
+      button.addEventListener("click", () => {
+        changeBookingStatus(booking.id, newStatus);
+      });
+
+      actions.appendChild(button);
     });
 
     // PRINT ORDER BUTTON
     const printButton = document.createElement("button");
     printButton.type = "button";
     printButton.textContent = "Print Order";
+    printButton.className = "print-order-button";
+
     printButton.addEventListener("click", () => {
-      printBooking(booking);
+      printBookingOrder(booking);
     });
 
-    // DELETE ORDER BUTTON
-    const deleteOrderButton = document.createElement("button");
-    deleteOrderButton.type = "button";
-    deleteOrderButton.textContent = "Delete Order";
-    deleteOrderButton.className = "danger-button";
+    actions.appendChild(printButton);
 
-    deleteOrderButton.addEventListener("click", async () => {
-      const confirmDelete = confirm(
-        "Are you sure you want to permanently delete this customer order?"
-      );
+    // WHATSAPP STATUS NOTIFICATION BUTTON
+    const whatsappButton = document.createElement("button");
+    whatsappButton.type = "button";
+    whatsappButton.textContent = "Send WhatsApp Notification";
+    whatsappButton.className = "whatsapp-notification-button";
 
-      if (!confirmDelete) return;
-
-      deleteOrderButton.disabled = true;
-      deleteOrderButton.textContent = "Deleting...";
-
-      try {
-        await deleteDoc(doc(db, "bookings", booking.id));
-        alert("Order deleted successfully.");
-      } catch (error) {
-        console.error("Order delete error:", error);
-        alert("Unable to delete order. Check Firestore rules.");
-        deleteOrderButton.disabled = false;
-        deleteOrderButton.textContent = "Delete Order";
-      }
+    whatsappButton.addEventListener("click", () => {
+      sendStatusNotification(booking);
     });
 
-    actions.append(
-      acceptButton,
-      rejectButton,
-      whatsappButton,
-      printButton,
-      deleteOrderButton
-    );
+    actions.appendChild(whatsappButton);
+
+    // DELETE BOOKING BUTTON
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Delete Booking";
+    deleteButton.className = "delete-booking-button";
+
+    deleteButton.addEventListener("click", () => {
+      deleteBooking(booking);
+    });
+
+    actions.appendChild(deleteButton);
 
     card.appendChild(actions);
     bookingsList.appendChild(card);
   });
 }
 
+// GET BOOKING MEASUREMENTS
+function getBookingMeasurements(booking) {
+  const measurements = { ...(booking.measurements || {}) };
+
+  if (Object.keys(measurements).length === 0) {
+    [
+      "chest",
+      "waist",
+      "shoulder",
+      "sleeve",
+      "blouseLength"
+    ].forEach(key => {
+      if (booking[key] !== undefined && booking[key] !== null &&
+          booking[key] !== "") {
+        measurements[key] = booking[key];
+      }
+    });
+  }
+
+  return measurements;
+}
+
+// ADD TEXT SAFELY
 function addText(parent, label, value) {
   const paragraph = document.createElement("p");
   const strong = document.createElement("strong");
@@ -439,134 +504,248 @@ function addText(parent, label, value) {
 
   paragraph.append(
     strong,
-    document.createTextNode(value || "-")
+    document.createTextNode(String(value || "-"))
   );
 
   parent.appendChild(paragraph);
 }
 
-// UPDATE BOOKING STATUS
-async function changeBookingStatus(id, status) {
-  try {
-    await updateDoc(doc(db, "bookings", id), {
-      status
-    });
+// ======================================
+// PRINT ORDER RECEIPT
+// ======================================
 
-    alert("Booking " + status.toLowerCase() + " successfully.");
-
-  } catch (error) {
-    console.error("Status update error:", error);
-    alert("Unable to update booking. Check Firestore rules.");
-  }
-}
-
-// CONTACT CUSTOMER
-function contactCustomer(booking) {
-  const phone = String(booking.customerPhone || "").replace(/\D/g, "");
-
-  if (!phone) {
-    alert("Customer phone number is not available.");
-    return;
-  }
-
-  const message =
-    "Hello " + (booking.customerName || "Customer") +
-    ", this is Sree Meenakshi Tailoring. " +
-    "Regarding your " + (booking.service || "") +
-    " booking. Please contact us for further details.";
-
-  const url = "https://wa.me/91" +
-    phone.slice(-10) +
-    "?text=" + encodeURIComponent(message);
-
-  window.open(url, "_blank");
-}
-
-// PRINT CUSTOMER ORDER
-function printBooking(booking) {
-
-  const printWindow = window.open("", "_blank", "width=800,height=900");
-
-  if (!printWindow) {
-    alert("Please allow pop-ups to print the order.");
-    return;
-  }
-
-  function safe(value) {
-    return String(value ?? "-").replace(/[&<>"']/g, char => ({
+// ESCAPE HTML TO KEEP PRINT CONTENT SAFE
+function escapePrintText(value) {
+  return String(value ?? "-").replace(/[&<>"']/g, character => {
+    const entities = {
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
       '"': "&quot;",
       "'": "&#39;"
-    })[char]);
-  }
+    };
 
-  const measurements = booking.measurements || {};
-
-  let measurementRows = "";
-
-  Object.entries(measurements).forEach(([key, value]) => {
-    measurementRows += `
-      <tr>
-        <td>${safe(key)}</td>
-        <td>${safe(value)} inches</td>
-      </tr>
-    `;
+    return entities[character];
   });
+}
 
-  if (!measurementRows) {
-    measurementRows = `
-      <tr>
-        <td colspan="2">No measurements entered</td>
-      </tr>
-    `;
+// PRINT A SINGLE BOOKING
+function printBookingOrder(booking) {
+  // Open the print window immediately from the button click.
+  const printWindow = window.open(
+    "",
+    "_blank",
+    "width=850,height=900"
+  );
+
+  if (!printWindow) {
+    alert("Please allow pop-ups in your browser to print the order.");
+    return;
   }
 
-  printWindow.document.write(`
+  const measurements = getBookingMeasurements(booking);
+
+  const measurementRows = Object.entries(measurements).length
+    ? Object.entries(measurements).map(([key, value]) => `
+        <tr>
+          <td>${escapePrintText(key)}</td>
+          <td>${escapePrintText(value)} inches</td>
+        </tr>
+      `).join("")
+    : `
+        <tr>
+          <td colspan="2">No measurements provided</td>
+        </tr>
+      `;
+
+  const createdDate = booking.createdAt?.toDate
+    ? booking.createdAt.toDate().toLocaleString("en-IN")
+    : "Not available";
+
+  const printDate = new Date().toLocaleString("en-IN");
+
+  const modelImage = booking.modelImage
+    ? `<img class="model-image" src="${escapePrintText(booking.modelImage)}" alt="Selected design">`
+    : "";
+
+  const receiptHTML = `
     <!DOCTYPE html>
-    <html>
+    <html lang="en">
     <head>
-      <title>Customer Order - Sree Meenakshi Tailoring</title>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+      <title>Order Receipt - ${escapePrintText(booking.id)}</title>
 
       <style>
+        * {
+          box-sizing: border-box;
+        }
+
         body {
           font-family: Arial, sans-serif;
+          color: #39252a;
+          margin: 0;
           padding: 30px;
-          color: #333;
+          background: #fff;
         }
 
-        h1 {
+        .receipt {
+          max-width: 750px;
+          margin: auto;
+          border: 1px solid #d9c4a7;
+          padding: 30px;
+        }
+
+        .receipt-header {
           text-align: center;
-          color: #781d40;
+          padding-bottom: 20px;
+          border-bottom: 2px solid #701b32;
         }
 
-        h2 {
-          color: #781d40;
-          border-bottom: 1px solid #ddd;
+        .receipt-header h1 {
+          color: #701b32;
+          margin: 0 0 8px;
+          font-family: Georgia, serif;
+          font-size: 28px;
+        }
+
+        .receipt-header p {
+          margin: 5px 0;
+          color: #735d5c;
+        }
+
+        .receipt-title {
+          text-align: center;
+          margin: 25px 0;
+          color: #701b32;
+          letter-spacing: 2px;
+        }
+
+        .section-title {
+          color: #701b32;
+          border-bottom: 1px solid #ead9c1;
           padding-bottom: 8px;
+          margin-top: 25px;
+        }
+
+        .details {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+
+        .detail {
+          padding: 10px;
+          background: #fffaf2;
+          border: 1px solid #ead9c1;
+          overflow-wrap: anywhere;
+        }
+
+        .detail strong {
+          display: block;
+          color: #80566a;
+          font-size: 12px;
+          margin-bottom: 5px;
+        }
+
+        .detail span {
+          font-size: 14px;
         }
 
         table {
           width: 100%;
           border-collapse: collapse;
-          margin-bottom: 20px;
+          margin-top: 12px;
         }
 
-        td, th {
-          border: 1px solid #ccc;
-          padding: 10px;
+        th, td {
+          padding: 11px;
+          border: 1px solid #ead9c1;
           text-align: left;
+          font-size: 14px;
         }
 
-        .footer {
+        th {
+          background: #f8efe4;
+          color: #701b32;
+        }
+
+        .requirements {
+          background: #fffaf2;
+          border: 1px solid #ead9c1;
+          padding: 15px;
+          min-height: 55px;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+
+        .model-image {
+          display: block;
+          max-width: 180px;
+          max-height: 200px;
+          object-fit: contain;
+          margin: 15px auto;
+        }
+
+        .receipt-footer {
+          margin-top: 35px;
+          padding-top: 18px;
+          border-top: 1px solid #d9c4a7;
           text-align: center;
-          margin-top: 40px;
+          color: #735d5c;
+          line-height: 1.7;
+        }
+
+        .print-meta {
+          text-align: right;
+          font-size: 11px;
+          color: #888;
+          margin-top: 20px;
+        }
+
+        .print-actions {
+          text-align: center;
+          margin: 25px auto;
+        }
+
+        .print-actions button {
+          padding: 12px 25px;
+          border: none;
+          border-radius: 6px;
+          background: #701b32;
+          color: white;
+          cursor: pointer;
+          margin: 5px;
+          font-size: 14px;
         }
 
         @media print {
           body {
+            padding: 0;
+          }
+
+          .receipt {
+            border: none;
             padding: 10px;
+          }
+
+          .print-actions {
+            display: none;
+          }
+        }
+
+        @media(max-width: 550px) {
+          body {
+            padding: 10px;
+          }
+
+          .receipt {
+            padding: 15px;
+          }
+
+          .details {
+            grid-template-columns: 1fr;
           }
         }
       </style>
@@ -574,85 +753,474 @@ function printBooking(booking) {
 
     <body>
 
-      <h1>Sree Meenakshi Tailoring</h1>
+      <main class="receipt">
 
-      <p style="text-align:center">
-        Customer Order Details
-      </p>
+        <header class="receipt-header">
+          <h1>${escapePrintText(SHOP_NAME)}</h1>
+          <p>${escapePrintText(SHOP_LOCATION)}</p>
+          <p>Phone: ${escapePrintText(SHOP_PHONE)}</p>
+        </header>
 
-      <h2>Customer Information</h2>
+        <h2 class="receipt-title">TAILORING ORDER RECEIPT</h2>
 
-      <table>
-        <tr>
-          <td>Customer Name</td>
-          <td>${safe(booking.customerName)}</td>
-        </tr>
+        <h3 class="section-title">Client Details</h3>
 
-        <tr>
-          <td>Phone Number</td>
-          <td>${safe(booking.customerPhone)}</td>
-        </tr>
+        <div class="details">
 
-        <tr>
-          <td>Booking Date</td>
-          <td>${safe(booking.bookingDate)}</td>
-        </tr>
+          <div class="detail">
+            <strong>Client Name</strong>
+            <span>${escapePrintText(booking.customerName)}</span>
+          </div>
 
-        <tr>
-          <td>Order Status</td>
-          <td>${safe(booking.status || "Pending")}</td>
-        </tr>
-      </table>
+          <div class="detail">
+            <strong>Phone Number</strong>
+            <span>${escapePrintText(booking.customerPhone)}</span>
+          </div>
 
-      <h2>Dress Details</h2>
+          <div class="detail">
+            <strong>Booking ID</strong>
+            <span>${escapePrintText(booking.id)}</span>
+          </div>
 
-      <table>
-        <tr>
-          <td>Category</td>
-          <td>${safe(booking.service)}</td>
-        </tr>
+          <div class="detail">
+            <strong>Booking Date</strong>
+            <span>${escapePrintText(booking.bookingDate)}</span>
+          </div>
 
-        <tr>
-          <td>Model</td>
-          <td>${safe(booking.model)}</td>
-        </tr>
+          <div class="detail">
+            <strong>Current Status</strong>
+            <span>${escapePrintText(booking.status || "Pending")}</span>
+          </div>
 
-        <tr>
-          <td>Variety</td>
-          <td>${safe(booking.variety)}</td>
-        </tr>
-      </table>
+          <div class="detail">
+            <strong>Booking Created</strong>
+            <span>${escapePrintText(createdDate)}</span>
+          </div>
 
-      <h2>Measurements</h2>
+        </div>
 
-      <table>
-        <tr>
-          <th>Measurement</th>
-          <th>Size</th>
-        </tr>
+        <h3 class="section-title">Stitching Details</h3>
 
-        ${measurementRows}
-      </table>
+        <div class="details">
 
-      <h2>Customer Requirements</h2>
+          <div class="detail">
+            <strong>Stitching Category</strong>
+            <span>${escapePrintText(booking.service)}</span>
+          </div>
 
-      <p>${safe(booking.customerMessage)}</p>
+          <div class="detail">
+            <strong>Selected Model</strong>
+            <span>${escapePrintText(booking.model)}</span>
+          </div>
 
-      <div class="footer">
-        <p>Thank you for choosing Sree Meenakshi Tailoring!</p>
+          <div class="detail">
+            <strong>Design Variety</strong>
+            <span>${escapePrintText(booking.variety)}</span>
+          </div>
+
+        </div>
+
+        ${modelImage}
+
+        <h3 class="section-title">Measurements</h3>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Measurement</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${measurementRows}
+          </tbody>
+        </table>
+
+        <h3 class="section-title">Client Requirements</h3>
+
+        <div class="requirements">${escapePrintText(booking.customerMessage || "No special requirements provided.")}</div>
+
+        <div class="print-meta">
+          Receipt printed: ${escapePrintText(printDate)}
+        </div>
+
+        <footer class="receipt-footer">
+          <strong>Thank you for choosing ${escapePrintText(SHOP_NAME)}!</strong>
+          <br>
+          We appreciate your trust in our tailoring service.
+          <br>
+          ${escapePrintText(SHOP_LOCATION)}
+        </footer>
+
+      </main>
+
+      <div class="print-actions">
+        <button onclick="window.print()">Print Receipt</button>
+        <button onclick="window.close()">Close</button>
       </div>
 
     </body>
     </html>
-  `);
+  `;
 
+  printWindow.document.open();
+  printWindow.document.write(receiptHTML);
   printWindow.document.close();
 
   printWindow.onload = () => {
-    printWindow.focus();
-    printWindow.print();
+    const images = Array.from(printWindow.document.images);
+
+    Promise.all(
+      images.map(image => {
+        if (image.complete) return Promise.resolve();
+
+        return new Promise(resolve => {
+          image.onload = resolve;
+          image.onerror = resolve;
+        });
+      })
+    ).then(() => {
+      printWindow.focus();
+      printWindow.print();
+    });
   };
 }
+
+// ======================================
+// UPDATE BOOKING STATUS
+// ======================================
+
+async function changeBookingStatus(id, status) {
+  const allowedStatuses = [
+    "Pending",
+    "Accepted",
+    "Stitching",
+    "Completed",
+    "Rejected"
+  ];
+
+  if (!allowedStatuses.includes(status)) {
+    alert("Invalid booking status.");
+    return;
+  }
+
+  try {
+    const batch = writeBatch(db);
+
+    batch.update(doc(db, "bookings", id), {
+      status
+    });
+
+    batch.set(
+      doc(db, "orderTracking", id),
+      {
+        bookingId: id,
+        status,
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+
+    await batch.commit();
+
+    alert("Booking status updated to " + status + ".");
+
+  } catch (error) {
+    console.error("Status update error:", error);
+    alert(
+      "Unable to update booking. Check Firestore rules and orderTracking setup."
+    );
+  }
+}
+
+// DELETE CLIENT BOOKING AND TRACKING RECORD
+async function deleteBooking(booking) {
+  const clientName = booking.customerName || "this client";
+  const bookingId = booking.id;
+
+  const confirmed = confirm(
+    "Are you sure you want to permanently delete this booking?\n\n" +
+    "Client: " + clientName + "\n" +
+    "Booking ID: " + bookingId + "\n\n" +
+    "The corresponding order tracking record will also be deleted.\n\n" +
+    "This action cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const batch = writeBatch(db);
+
+    batch.delete(doc(db, "bookings", bookingId));
+    batch.delete(doc(db, "orderTracking", bookingId));
+
+    await batch.commit();
+
+    alert("Booking deleted successfully.");
+
+  } catch (error) {
+    console.error("Delete booking error:", error);
+
+    alert(
+      "Unable to delete booking. Please check Firestore Rules and admin permission."
+    );
+  }
+}
+
+// ======================================
+// WHATSAPP STATUS NOTIFICATION
+// ======================================
+
+function sendStatusNotification(booking) {
+  const phone = String(booking.customerPhone || "")
+    .replace(/\D/g, "");
+
+  if (!phone) {
+    alert("Client phone number is not available.");
+    return;
+  }
+
+  const customerName = booking.customerName || "Client";
+  const bookingId = booking.id;
+  const service = booking.service || "Tailoring";
+
+  const messages = {
+    Pending:
+      "Your order is currently pending confirmation. We will update you soon.",
+
+    Accepted:
+      "Good news! Your tailoring order has been accepted. Thank you for choosing us.",
+
+    Stitching:
+      "Your tailoring order is currently being stitched. We will keep you updated.",
+
+    Completed:
+      "Your tailoring order has been completed. Please contact us regarding collection.",
+
+    Rejected:
+      "We are sorry, but your tailoring order has been rejected. Please contact our shop for more information."
+  };
+
+  const status = booking.status || "Pending";
+  const statusMessage = messages[status];
+
+  if (!statusMessage) {
+    alert("No WhatsApp message is available for this status.");
+    return;
+  }
+
+  const message =
+    "Hello " + customerName + ",\n\n" +
+    "Greetings from Sree Meenakshi Tailoring!\n\n" +
+    "Booking ID: " + bookingId + "\n" +
+    "Service: " + service + "\n" +
+    "Order Status: " + status + "\n\n" +
+    statusMessage + "\n\n" +
+    "Thank you for choosing Sree Meenakshi Tailoring!";
+
+  const whatsappUrl =
+    "https://wa.me/91" +
+    phone.slice(-10) +
+    "?text=" + encodeURIComponent(message);
+
+  window.open(whatsappUrl, "_blank");
+}
+
+// ======================================
+// CLIENT REVIEWS MANAGEMENT
+// ======================================
+
+// REVIEWS LISTENER
+function startReviewsListener() {
+  if (unsubscribeReviews) unsubscribeReviews();
+
+  unsubscribeReviews = onSnapshot(
+    collection(db, "reviews"),
+
+    snapshot => {
+      allReviews = snapshot.docs.map(item => ({
+        id: item.id,
+        ...item.data()
+      }));
+
+      updateReviewStats();
+      displayAdminReviews();
+    },
+
+    error => {
+      console.error("Reviews listener error:", error);
+
+      adminReviewsList.textContent =
+        "Unable to load reviews. Check Firestore rules.";
+    }
+  );
+}
+
+// REVIEW STATISTICS
+function updateReviewStats() {
+  const pending = allReviews.filter(
+    review => review.status === "Pending"
+  ).length;
+
+  const approved = allReviews.filter(
+    review => review.status === "Approved"
+  ).length;
+
+  totalReviewsElement.textContent = allReviews.length;
+  pendingReviewsElement.textContent = pending;
+  approvedReviewsElement.textContent = approved;
+}
+
+// DISPLAY REVIEWS IN ADMIN DASHBOARD
+function displayAdminReviews() {
+  adminReviewsList.innerHTML = "";
+
+  if (allReviews.length === 0) {
+    adminReviewsList.textContent = "No client reviews received yet.";
+    return;
+  }
+
+  const sortedReviews = [...allReviews].sort((a, b) => {
+    const aTime = a.createdAt?.toMillis?.() || 0;
+    const bTime = b.createdAt?.toMillis?.() || 0;
+
+    return bTime - aTime;
+  });
+
+  sortedReviews.forEach(review => {
+    const card = document.createElement("article");
+    card.className = "admin-review-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = review.customerName || "Client";
+    card.appendChild(heading);
+
+    addText(card, "Booking ID: ", review.bookingId || review.id);
+
+    const rating = Number(review.rating);
+    const validRating =
+      Number.isInteger(rating) && rating >= 1 && rating <= 5;
+
+    const stars = document.createElement("div");
+    stars.className = "admin-review-stars";
+    stars.textContent = validRating
+      ? "★".repeat(rating) + "☆".repeat(5 - rating)
+      : "Rating unavailable";
+
+    card.appendChild(stars);
+
+    const comment = document.createElement("p");
+    comment.textContent = review.comment || "No feedback provided.";
+    card.appendChild(comment);
+
+    const status = document.createElement("p");
+    status.className = "admin-review-status";
+
+    if (review.status === "Approved") {
+      status.classList.add("review-approved");
+      status.textContent = "Status: Approved";
+    } else {
+      status.classList.add("review-pending");
+      status.textContent = "Status: " + (review.status || "Pending");
+    }
+
+    card.appendChild(status);
+
+    const actions = document.createElement("div");
+    actions.className = "review-admin-actions";
+
+    // APPROVE BUTTON
+    if (review.status !== "Approved") {
+      const approveButton = document.createElement("button");
+
+      approveButton.type = "button";
+      approveButton.textContent = "Approve Review";
+      approveButton.className = "admin-button review-approve-button";
+
+      approveButton.addEventListener("click", () => {
+        approveReview(review);
+      });
+
+      actions.appendChild(approveButton);
+    }
+
+    // DELETE REVIEW BUTTON
+    const deleteButton = document.createElement("button");
+
+    deleteButton.type = "button";
+    deleteButton.textContent = "Delete Review";
+    deleteButton.className = "admin-button review-delete-button";
+
+    deleteButton.addEventListener("click", () => {
+      deleteReview(review);
+    });
+
+    actions.appendChild(deleteButton);
+
+    card.appendChild(actions);
+    adminReviewsList.appendChild(card);
+  });
+}
+
+// APPROVE CLIENT REVIEW
+async function approveReview(review) {
+  if (review.status === "Approved") return;
+
+  const confirmed = confirm(
+    "Approve this client review?\n\n" +
+    "Client: " + (review.customerName || "Client") + "\n" +
+    "Booking ID: " + (review.bookingId || review.id) + "\n\n" +
+    "The review will become visible on your website."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await updateDoc(doc(db, "reviews", review.id), {
+      status: "Approved",
+      approvedAt: serverTimestamp()
+    });
+
+    alert("Review approved successfully.");
+
+  } catch (error) {
+    console.error("Approve review error:", error);
+
+    alert(
+      "Unable to approve review. Check Firestore rules and admin permission."
+    );
+  }
+}
+
+// DELETE CLIENT REVIEW
+async function deleteReview(review) {
+  const confirmed = confirm(
+    "Permanently delete this review?\n\n" +
+    "Client: " + (review.customerName || "Client") + "\n" +
+    "Booking ID: " + (review.bookingId || review.id) + "\n\n" +
+    "This action cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await deleteDoc(doc(db, "reviews", review.id));
+
+    alert("Review deleted successfully.");
+
+  } catch (error) {
+    console.error("Delete review error:", error);
+
+    alert(
+      "Unable to delete review. Check Firestore rules and admin permission."
+    );
+  }
+}
+
+// ======================================
+// CATALOGUE MANAGEMENT
+// ======================================
 
 // CATALOGUE LISTENER
 function startCatalogueListener() {
@@ -720,18 +1288,18 @@ function displayCatalogue() {
       Array.isArray(item.measurements) ? item.measurements.join(", ") : ""
     );
 
-    // EDIT MODEL BUTTON
     const editButton = document.createElement("button");
     editButton.type = "button";
     editButton.textContent = "Edit";
     editButton.className = "edit-button";
+
     editButton.addEventListener("click", () => editCatalogueItem(item));
 
-    // DELETE MODEL BUTTON
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.textContent = "Delete";
     deleteButton.className = "danger-button";
+
     deleteButton.addEventListener("click", () => deleteCatalogueItem(item));
 
     card.append(editButton, deleteButton);
@@ -744,7 +1312,6 @@ catalogueForm.addEventListener("submit", async event => {
   event.preventDefault();
 
   const id = catalogueId.value;
-
   const category = catalogueCategory.value;
   const model = catalogueModel.value.trim();
   const imageUrl = catalogueImage.value.trim();
@@ -774,7 +1341,6 @@ catalogueForm.addEventListener("submit", async event => {
     if (id) {
       await updateDoc(doc(db, "dressCatalog", id), modelData);
       alert("Model updated successfully.");
-
     } else {
       await addDoc(collection(db, "dressCatalog"), {
         ...modelData,
@@ -789,7 +1355,6 @@ catalogueForm.addEventListener("submit", async event => {
   } catch (error) {
     console.error("Catalogue save error:", error);
     alert("Unable to save model. Check Firestore rules.");
-
   } finally {
     saveCatalogueButton.disabled = false;
   }
@@ -848,9 +1413,8 @@ async function deleteCatalogueItem(item) {
 function resetCatalogueForm() {
   catalogueForm.reset();
   catalogueId.value = "";
-
-  catalogueFormTitle.textContent = "Add New Model";
-  saveCatalogueButton.textContent = "Save Model";
+  catalogueFormTitle.textContent = "Add New Design";
+  saveCatalogueButton.textContent = "Save Design";
   cancelEditButton.hidden = true;
 }
 
@@ -902,6 +1466,7 @@ installStarterButton.addEventListener("click", async () => {
 
   } finally {
     installStarterButton.disabled = false;
-    installStarterButton.textContent = "Install Starter Model Catalogue";
+    installStarterButton.textContent =
+      "Install Starter Catalogue";
   }
 });

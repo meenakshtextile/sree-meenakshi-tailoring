@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,16 +11,6 @@
   <meta name="description" content="Sree Meenakshi Tailoring offers blouse stitching, designer blouses, lehenga, tops and custom tailoring in Melur.">
 
   <link rel="stylesheet" href="style.css">
-
-  <!-- GOOGLE ANALYTICS 4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DXNHFFGQV1"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-DXNHFFGQV1');
-  </script>
-  <!-- END GOOGLE ANALYTICS -->
 
   <style>
     #modelSection[hidden],
@@ -37,7 +28,7 @@
 
     #modelCards {
       display: grid;
-      grid-template-columns: repeat(auto-fit,minmax(145px,1fr));
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 14px;
       margin: 14px 0;
     }
@@ -82,7 +73,7 @@
 
     #measurementFields {
       display: grid;
-      grid-template-columns: repeat(2,minmax(0,1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
 
@@ -101,17 +92,68 @@
       width: 100%;
     }
 
-    @media(max-width:600px) {
-      #measurementFields {
-        grid-template-columns: 1fr;
-      }
+    /* BOOKING CONFIRMATION */
+
+    #bookingConfirmation {
+      margin-top: 20px;
+      padding: 20px;
+      border: 1px solid #d9b3c5;
+      border-radius: 12px;
+      background: #fff5fa;
+      color: #40152b;
+      text-align: center;
+    }
+
+    #bookingConfirmation[hidden] {
+      display: none !important;
+    }
+
+    #bookingConfirmation button {
+      margin-top: 10px;
+    }
+
+    /* ORDER TRACKING */
+
+    .tracking {
+      text-align: center;
+    }
+
+    #trackingForm {
+      max-width: 500px;
+      margin: 20px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #trackingBookingId {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #d9b3c5;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    #trackingResult {
+      max-width: 500px;
+      margin: 20px auto;
+      padding: 15px;
+      border-radius: 10px;
+      color: #40152b;
+    }
+
+    #trackingResult:empty {
+      display: none;
     }
   </style>
 </head>
 
 <body>
 
+  <!-- HEADER -->
+
   <header class="header">
+
     <a href="#home" class="logo">
       Sree Meenakshi <span>TAILORING</span>
     </a>
@@ -122,44 +164,71 @@
       <a href="#services">Services</a>
       <a href="#gallery">Gallery</a>
       <a href="#booking">Booking</a>
+      <a href="#tracking">Track Order</a>
+      <a href="#reviews">Reviews</a>
       <a href="#contact">Contact</a>
     </nav>
 
     <a href="#booking" class="nav-button">Book Now</a>
+
   </header>
 
+  <!-- HERO -->
+
   <section class="hero" id="home">
+
     <div class="hero-content">
+
       <p class="small-title">WELCOME TO OUR BOUTIQUE</p>
 
-      <h1>Beautiful Stitching.<br>Perfect Fitting.</h1>
+      <h1>
+        Beautiful Stitching.<br>
+        Perfect Fitting.
+      </h1>
 
       <p class="hero-description">
         Bringing your fashion dreams to life with beautiful designs and perfect stitching.
       </p>
 
-      <a href="#services" class="main-button">Explore Services</a>
+      <a href="#services" class="main-button">
+        Explore Services
+      </a>
+
     </div>
 
     <div class="hero-decoration">
+
       <span>✿</span>
+
       <h2>Elegance in Every Stitch</h2>
+
       <p>Made with love and care</p>
+
     </div>
+
   </section>
 
+  <!-- ABOUT -->
+
   <section class="about section" id="about">
+
     <p class="small-title">ABOUT OUR SHOP</p>
+
     <h2>Welcome to Sree Meenakshi Tailoring</h2>
 
     <p>
       We offer beautiful tailoring services with attention to detail,
       comfortable fitting and elegant designs. Your style and satisfaction are our priority.
     </p>
+
   </section>
 
+  <!-- SERVICES -->
+
   <section class="services section" id="services">
+
     <p class="small-title">WHAT WE OFFER</p>
+
     <h2>Our Tailoring Services</h2>
 
     <div class="service-container">
@@ -201,11 +270,17 @@
       </div>
 
     </div>
+
   </section>
 
+  <!-- GALLERY -->
+
   <section class="gallery section" id="gallery">
+
     <p class="small-title">OUR COLLECTION</p>
+
     <h2>Design Gallery</h2>
+
     <p>Explore our tailoring collections.</p>
 
     <div class="gallery-container">
@@ -241,9 +316,13 @@
       </div>
 
     </div>
+
   </section>
 
+  <!-- BOOKING -->
+
   <section class="booking section" id="booking">
+
     <h2>Book Your Stitching</h2>
 
     <p>
@@ -269,6 +348,7 @@
       >
 
       <select id="service" required>
+
         <option value="">Select Stitching Category</option>
         <option value="Blouse">Blouse (Normal / Lining / Model / Wedding)</option>
         <option value="Tops">Tops</option>
@@ -279,10 +359,15 @@
         <option value="Pants">Pants & Bottom Wear</option>
         <option value="Kids Wear">Kids Wear</option>
         <option value="Other">Other Custom Stitching</option>
+
       </select>
 
+      <!-- MODEL SELECTION -->
+
       <div id="modelSection" hidden>
+
         <h3>Choose a Design Model</h3>
+
         <p>Tap a model photo or name to select it.</p>
 
         <div id="modelCards"></div>
@@ -292,19 +377,33 @@
         <select id="dressModel">
           <option value="">Select a model above</option>
         </select>
+
       </div>
 
+      <!-- VARIETY SELECTION -->
+
       <div id="varietySection" hidden>
+
         <h3 id="varietyHeading">Choose Design Variety</h3>
 
         <select id="dressVariety">
           <option value="">Select a variety</option>
         </select>
+
       </div>
 
-      <input type="date" id="bookingDate" required>
+      <!-- BOOKING DATE -->
+
+      <input
+        type="date"
+        id="bookingDate"
+        required
+      >
+
+      <!-- MEASUREMENTS -->
 
       <div id="measurementSection" hidden>
+
         <h3 id="measurementTitle">Dress Measurements (inches)</h3>
 
         <p>
@@ -313,7 +412,10 @@
         </p>
 
         <div id="measurementFields"></div>
+
       </div>
+
+      <!-- CUSTOMER MESSAGE -->
 
       <textarea
         id="customerMessage"
@@ -325,13 +427,180 @@
       </button>
 
     </form>
+
+    <!-- BOOKING CONFIRMATION -->
+
+    <div id="bookingConfirmation" hidden aria-live="polite"></div>
+
   </section>
 
+  <!-- ORDER TRACKING -->
+
+  <section class="tracking section" id="tracking">
+
+    <p class="small-title">ORDER UPDATES</p>
+
+    <h2>Track Your Order</h2>
+
+    <p>
+      Enter your Booking ID to check your stitching progress.
+    </p>
+
+    <form id="trackingForm">
+
+      <input
+        type="text"
+        id="trackingBookingId"
+        placeholder="Enter your Booking ID"
+        autocomplete="off"
+        required
+      >
+
+      <button type="submit" class="main-button">
+        Track My Order
+      </button>
+
+    </form>
+
+    <div id="trackingResult" aria-live="polite"></div>
+
+  </section>
+
+  <!-- PREMIUM CUSTOMER REVIEWS -->
+
+  <section class="reviews section" id="reviews">
+
+    <div class="reviews-heading">
+
+      <p class="small-title">LOVE FROM OUR CLIENTS</p>
+
+      <h2>Stories Behind Every Stitch</h2>
+
+      <p class="reviews-subtitle">
+        Every outfit is made with care. Every happy client inspires us
+        to create something beautiful.
+      </p>
+
+      <div class="reviews-heading-decoration">
+        <span>✦</span>
+        <span class="decoration-line"></span>
+        <span>✦</span>
+      </div>
+
+    </div>
+
+    <div class="reviews-content">
+
+      <!-- REVIEW FORM -->
+
+      <div class="review-form-panel">
+
+        <div class="review-form-heading">
+          <span class="review-form-icon">♡</span>
+          <p class="small-title">YOUR EXPERIENCE MATTERS</p>
+          <h3>Share Your Experience</h3>
+          <p>
+            Have you completed an order with us?
+            We'd love to hear your feedback.
+          </p>
+        </div>
+
+        <form id="reviewForm">
+
+          <label for="reviewCustomerName">Your Name</label>
+
+          <input
+            type="text"
+            id="reviewCustomerName"
+            placeholder="Enter your name"
+            maxlength="60"
+            required
+          >
+
+          <label for="reviewBookingId">Completed Booking ID</label>
+
+          <input
+            type="text"
+            id="reviewBookingId"
+            placeholder="Enter your Booking ID"
+            required
+          >
+
+          <label for="reviewRating">Your Rating</label>
+
+          <select id="reviewRating" required>
+
+            <option value="">Select your rating</option>
+            <option value="5">★★★★★ - Excellent</option>
+            <option value="4">★★★★ - Very Good</option>
+            <option value="3">★★★ - Good</option>
+            <option value="2">★★ - Average</option>
+            <option value="1">★ - Needs Improvement</option>
+
+          </select>
+
+          <label for="reviewComment">Your Feedback</label>
+
+          <textarea
+            id="reviewComment"
+            placeholder="Tell us about your experience..."
+            maxlength="500"
+            required
+          ></textarea>
+
+          <button type="submit" class="main-button review-submit-button">
+            Submit Your Review
+          </button>
+
+        </form>
+
+        <div id="reviewMessage" aria-live="polite"></div>
+
+        <p class="review-note">
+          Reviews are displayed publicly after approval.
+        </p>
+
+      </div>
+
+      <!-- APPROVED REVIEWS -->
+
+      <div class="reviews-display">
+
+        <div class="reviews-display-heading">
+          <div>
+            <p class="small-title">CLIENT TESTIMONIALS</p>
+            <h3>What Our Clients Say</h3>
+          </div>
+
+          <span class="reviews-heading-star">✦</span>
+        </div>
+
+        <div id="reviewsList">
+
+          <div class="reviews-loading">
+            <span>✦</span>
+            <p>Loading client reviews...</p>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- CONTACT -->
+
   <section class="contact section" id="contact">
+
     <p class="small-title">GET IN TOUCH</p>
+
     <h2>Contact Us</h2>
 
-    <p><strong>Shop:</strong> Sree Meenakshi Tailoring</p>
+    <p>
+      <strong>Shop:</strong> Sree Meenakshi Tailoring
+    </p>
 
     <p>
       <strong>Location:</strong>
@@ -339,19 +608,31 @@
       Avellanathanpatti, Melur, Tamil Nadu 625106
     </p>
 
-    <p><strong>Phone:</strong> 8608731929</p>
+    <p>
+      <strong>Phone:</strong> 8608731929
+    </p>
 
     <button class="main-button" onclick="bookNow()">
       WhatsApp Booking
     </button>
+
   </section>
 
+  <!-- FOOTER -->
+
   <footer>
+
     <h3>Sree Meenakshi Tailoring</h3>
+
     <p>Elegance in Every Stitch.</p>
 
-    <p>© 2026 Sree Meenakshi Tailoring. All Rights Reserved.</p>
+    <p>
+      © 2026 Sree Meenakshi Tailoring. All Rights Reserved.
+    </p>
+
   </footer>
+
+  <!-- JAVASCRIPT -->
 
   <script type="module" src="script.js"></script>
 

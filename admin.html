@@ -4,65 +4,262 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Admin Dashboard | Sree Meenakshi Tailoring</title>
+
+  <meta name="description" content="Sree Meenakshi Tailoring admin dashboard for managing bookings, reviews and dress catalogue.">
+
   <link rel="stylesheet" href="admin.css">
 
   <style>
-    .admin-section {
-      background: white;
-      padding: 20px;
-      margin: 20px 0;
-      border-radius: 12px;
+    [hidden] {
+      display: none !important;
     }
 
-    .admin-section input,
-    .admin-section select,
-    .admin-section textarea {
+    .admin-container {
+      max-width: 1200px;
+      width: 94%;
+      margin: 30px auto;
+    }
+
+    .admin-heading {
+      color: #40152b;
+      margin-bottom: 20px;
+    }
+
+    .admin-login {
+      max-width: 430px;
+      margin: 70px auto;
+      padding: 30px;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.08);
+    }
+
+    .admin-login input,
+    .catalogue-form input,
+    .catalogue-form select,
+    .catalogue-form textarea,
+    .admin-filter select {
       width: 100%;
-      margin: 8px 0 14px;
-      padding: 11px;
+      padding: 12px;
+      margin: 8px 0;
+      border: 1px solid #dfc6d2;
+      border-radius: 8px;
       box-sizing: border-box;
     }
 
-    .admin-section button {
-      margin: 5px;
-      padding: 10px 15px;
-      cursor: pointer;
-    }
-
-    .catalogue-item {
-      border: 1px solid #e4d2dc;
-      padding: 14px;
-      margin: 12px 0;
-      border-radius: 10px;
-      background: #fffafd;
-    }
-
-    .catalogue-item img {
-      width: 110px;
-      height: 120px;
-      object-fit: cover;
+    .admin-login button,
+    .admin-button {
+      padding: 12px 18px;
+      border: none;
       border-radius: 8px;
+      background: #87375e;
+      color: white;
+      cursor: pointer;
+      margin: 5px;
     }
 
-    .catalogue-list {
+    .admin-login button {
+      width: 100%;
+      margin: 12px 0;
+    }
+
+    .admin-button:hover,
+    .admin-login button:hover {
+      background: #602440;
+    }
+
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 15px;
+      margin: 20px 0 30px;
     }
 
-    .danger-button {
-      background: #b52d48;
-      color: white;
-      border: 0;
-      border-radius: 6px;
+    .stat-card {
+      padding: 20px;
+      background: #fff5fa;
+      border: 1px solid #ecd4df;
+      border-radius: 12px;
+      text-align: center;
     }
 
-    .edit-button {
-      background: #7b3e63;
-      color: white;
-      border: 0;
-      border-radius: 6px;
+    .stat-card h3 {
+      font-size: 15px;
+      color: #70435a;
+    }
+
+    .stat-card p {
+      font-size: 28px;
+      font-weight: bold;
+      color: #40152b;
+      margin: 8px 0 0;
+    }
+
+    .admin-section {
+      background: #fff;
+      padding: 22px;
+      border-radius: 14px;
+      margin: 25px 0;
+      box-shadow: 0 3px 15px rgba(0,0,0,.05);
+    }
+
+    .admin-filter {
+      margin: 15px 0;
+    }
+
+    .admin-filter select {
+      max-width: 300px;
+    }
+
+    .catalogue-form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .catalogue-form textarea {
+      min-height: 90px;
+    }
+
+    .catalogue-form .full-width {
+      grid-column: 1 / -1;
+    }
+
+    .catalogue-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* BOOKING ACTIONS */
+
+    .booking-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 15px;
+    }
+
+    .booking-actions button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 7px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .print-order-button {
+      background: #70435a;
+    }
+
+    .print-order-button:hover {
+      background: #40152b;
+    }
+
+    .whatsapp-button {
+      background: #218c52;
+    }
+
+    .delete-booking-button {
+      background: #a52c37;
+    }
+
+    .booking-actions button:hover {
+      opacity: .88;
+    }
+
+    /* CLIENT REVIEWS ADMIN */
+
+    #adminReviewsList {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .admin-review-card {
+      padding: 18px;
+      background: #fffaf2;
+      border: 1px solid #ead9c1;
+      border-radius: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .admin-review-card h3 {
+      color: #701b32;
+      margin-bottom: 8px;
+    }
+
+    .admin-review-stars {
+      color: #b28a48;
+      font-size: 21px;
+      margin: 8px 0;
+    }
+
+    .admin-review-status {
+      font-weight: bold;
+      margin: 10px 0;
+    }
+
+    .review-pending {
+      color: #a15d00;
+    }
+
+    .review-approved {
+      color: #267344;
+    }
+
+    .review-delete-button {
+      background: #a52c37;
+    }
+
+    .review-approve-button {
+      background: #267344;
+    }
+
+    .review-admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    #loginError {
+      color: #b42318;
+    }
+
+    @media(max-width:600px) {
+      .catalogue-form {
+        grid-template-columns: 1fr;
+      }
+
+      .catalogue-form .full-width {
+        grid-column: auto;
+      }
+
+      .admin-header {
+        align-items: flex-start;
+      }
+
+      .admin-section {
+        padding: 15px;
+      }
+
+      .booking-actions button {
+        flex: 1 1 130px;
+      }
     }
   </style>
 </head>
@@ -71,16 +268,21 @@
 
   <main class="admin-container">
 
-    <!-- LOGIN SECTION -->
-    <section id="loginSection" class="login-container">
-      <h1>Sree Meenakshi Tailoring</h1>
-      <h2>Admin Login</h2>
+    <!-- ADMIN LOGIN -->
+
+    <section id="loginSection" class="admin-login">
+
+      <h1 class="admin-heading">Admin Login</h1>
+
+      <p>Sree Meenakshi Tailoring</p>
 
       <form id="loginForm">
+
         <input
           type="email"
           id="adminEmail"
           placeholder="Admin Email"
+          autocomplete="username"
           required
         >
 
@@ -88,28 +290,51 @@
           type="password"
           id="adminPassword"
           placeholder="Password"
+          autocomplete="current-password"
           required
         >
 
-        <button type="submit">Login</button>
+        <button type="submit">
+          Login
+        </button>
+
+        <p id="loginError" role="alert"></p>
+
       </form>
 
-      <p id="loginError"></p>
     </section>
 
-    <!-- DASHBOARD SECTION -->
+
+    <!-- ADMIN DASHBOARD -->
+
     <section id="dashboardSection" hidden>
 
       <header class="admin-header">
-        <h1>Admin Dashboard</h1>
-        <button id="logoutButton">Logout</button>
+
+        <div>
+          <h1 class="admin-heading">Admin Dashboard</h1>
+          <p>Sree Meenakshi Tailoring Management</p>
+        </div>
+
+        <button
+          type="button"
+          id="logoutButton"
+          class="admin-button"
+        >
+          Logout
+        </button>
+
       </header>
 
-      <!-- BOOKING STATISTICS -->
-      <section class="admin-section">
-        <h2>Booking Summary</h2>
 
-        <div class="stats-container">
+      <!-- BOOKING STATISTICS -->
+
+      <section class="admin-section">
+
+        <h2>Booking Overview</h2>
+
+        <div class="stats-grid">
+
           <div class="stat-card">
             <h3>Total Bookings</h3>
             <p id="totalBookings">0</p>
@@ -126,113 +351,222 @@
           </div>
 
           <div class="stat-card">
+            <h3>Stitching</h3>
+            <p id="stitchingBookings">0</p>
+          </div>
+
+          <div class="stat-card">
+            <h3>Completed</h3>
+            <p id="completedBookings">0</p>
+          </div>
+
+          <div class="stat-card">
             <h3>Rejected</h3>
             <p id="rejectedBookings">0</p>
           </div>
+
         </div>
+
       </section>
 
-      <!-- BOOKINGS -->
+
+      <!-- BOOKING MANAGEMENT -->
+
       <section class="admin-section">
-        <h2>Customer Bookings</h2>
 
-        <label for="bookingFilter">Filter bookings</label>
-        <select id="bookingFilter">
-          <option value="All">All Bookings</option>
-          <option value="Pending">Pending</option>
-          <option value="Accepted">Accepted</option>
-          <option value="Rejected">Rejected</option>
-        </select>
+        <h2>Client Bookings</h2>
 
-        <div id="bookingsList">
-          <p>Loading bookings...</p>
-        </div>
-      </section>
+        <div class="admin-filter">
 
-      <!-- CATALOGUE MANAGEMENT -->
-      <section class="admin-section" id="catalogueSection">
+          <label for="bookingFilter">
+            Filter Bookings
+          </label>
 
-        <h2>Dress Model Catalogue</h2>
+          <select id="bookingFilter">
 
-        <p>
-          Add new dress models, upload their photo URLs,
-          edit varieties and choose measurement fields.
-        </p>
+            <option value="All">All Bookings</option>
+            <option value="Pending">Pending</option>
+            <option value="Accepted">Accepted</option>
+            <option value="Stitching">Stitching</option>
+            <option value="Completed">Completed</option>
+            <option value="Rejected">Rejected</option>
 
-        <button type="button" id="installStarterButton">
-          Install Starter Model Catalogue
-        </button>
-
-        <hr>
-
-        <h3 id="catalogueFormTitle">Add New Model</h3>
-
-        <form id="catalogueForm">
-
-          <input type="hidden" id="catalogueId">
-
-          <label for="catalogueCategory">Category</label>
-          <select id="catalogueCategory" required>
-            <option value="">Select Category</option>
-            <option value="Blouse">Blouse</option>
-            <option value="Tops">Tops</option>
-            <option value="Kurti">Kurti</option>
-            <option value="Lehenga">Lehenga</option>
-            <option value="Western Dress">Western Dress</option>
-            <option value="Skirt">Skirt</option>
-            <option value="Pants">Pants</option>
-            <option value="Kids Wear">Kids Wear</option>
           </select>
 
-          <label for="catalogueModel">Model Name</label>
+        </div>
+
+        <div id="bookingsList" aria-live="polite">
+          <p>Loading bookings...</p>
+        </div>
+
+      </section>
+
+
+      <!-- CLIENT REVIEWS MANAGEMENT -->
+
+      <section class="admin-section" id="reviewsAdminSection">
+
+        <h2>Client Reviews Management</h2>
+
+        <p>
+          View client feedback, approve reviews for the website,
+          or delete inappropriate reviews.
+        </p>
+
+        <div class="stats-grid">
+
+          <div class="stat-card">
+            <h3>Total Reviews</h3>
+            <p id="totalReviews">0</p>
+          </div>
+
+          <div class="stat-card">
+            <h3>Pending Reviews</h3>
+            <p id="pendingReviews">0</p>
+          </div>
+
+          <div class="stat-card">
+            <h3>Approved Reviews</h3>
+            <p id="approvedReviews">0</p>
+          </div>
+
+        </div>
+
+        <div id="adminReviewsList" aria-live="polite">
+          <p>Loading client reviews...</p>
+        </div>
+
+      </section>
+
+
+      <!-- CATALOGUE MANAGEMENT -->
+
+      <section
+        class="admin-section"
+        id="catalogueSection"
+      >
+
+        <h2>Dress Catalogue Management</h2>
+
+        <p>
+          Add, edit and manage the designs displayed on your client website.
+        </p>
+
+        <h3 id="catalogueFormTitle">
+          Add New Design
+        </h3>
+
+        <form id="catalogueForm" class="catalogue-form">
+
           <input
-            type="text"
-            id="catalogueModel"
-            placeholder="Example: Princess Cut Blouse"
-            required
+            type="hidden"
+            id="catalogueId"
           >
 
-          <label for="catalogueImage">Model Photo URL</label>
-          <input
-            type="url"
-            id="catalogueImage"
-            placeholder="Paste direct image URL"
-          >
+          <div>
+            <label for="catalogueCategory">
+              Stitching Category
+            </label>
 
-          <label for="catalogueVarieties">
-            Design Varieties
-          </label>
-          <textarea
-            id="catalogueVarieties"
-            rows="4"
-            placeholder="Simple Design, Designer Design, Wedding Wear"
-          ></textarea>
+            <select id="catalogueCategory" required>
 
-          <label for="catalogueMeasurements">
-            Measurement Fields
-          </label>
-          <textarea
-            id="catalogueMeasurements"
-            rows="4"
-            placeholder="Chest, Waist, Shoulder, Sleeve"
-          ></textarea>
+              <option value="">Select Category</option>
+              <option value="Blouse">Blouse</option>
+              <option value="Tops">Tops</option>
+              <option value="Kurti">Kurti</option>
+              <option value="Lehenga">Lehenga</option>
+              <option value="Western Dress">Western Dress</option>
+              <option value="Skirt">Skirt</option>
+              <option value="Pants">Pants</option>
+              <option value="Kids Wear">Kids Wear</option>
 
-          <button type="submit" id="saveCatalogueButton">
-            Save Model
-          </button>
+            </select>
+          </div>
 
-          <button type="button" id="cancelEditButton" hidden>
-            Cancel Edit
-          </button>
+          <div>
+            <label for="catalogueModel">
+              Model Name
+            </label>
+
+            <input
+              type="text"
+              id="catalogueModel"
+              placeholder="Enter model name"
+              required
+            >
+          </div>
+
+          <div class="full-width">
+            <label for="catalogueImage">
+              Model Image URL
+            </label>
+
+            <input
+              type="url"
+              id="catalogueImage"
+              placeholder="Enter image URL"
+            >
+          </div>
+
+          <div class="full-width">
+            <label for="catalogueVarieties">
+              Design Varieties
+            </label>
+
+            <textarea
+              id="catalogueVarieties"
+              placeholder="Enter varieties separated by commas"
+            ></textarea>
+          </div>
+
+          <div class="full-width">
+            <label for="catalogueMeasurements">
+              Measurement Fields
+            </label>
+
+            <textarea
+              id="catalogueMeasurements"
+              placeholder="Enter measurements separated by commas"
+            ></textarea>
+          </div>
+
+          <div class="full-width catalogue-actions">
+
+            <button
+              type="submit"
+              id="saveCatalogueButton"
+              class="admin-button"
+            >
+              Save Design
+            </button>
+
+            <button
+              type="button"
+              id="cancelEditButton"
+              class="admin-button"
+              hidden
+            >
+              Cancel Edit
+            </button>
+
+            <button
+              type="button"
+              id="installStarterButton"
+              class="admin-button"
+            >
+              Install Starter Catalogue
+            </button>
+
+          </div>
 
         </form>
 
         <hr>
 
-        <h3>Existing Models</h3>
+        <h3>Existing Designs</h3>
 
-        <div id="catalogueList" class="catalogue-list">
-          <p>Loading models...</p>
+        <div id="catalogueList">
+          <p>Loading catalogue...</p>
         </div>
 
       </section>
@@ -241,7 +575,10 @@
 
   </main>
 
+  <!-- ADMIN JAVASCRIPT -->
+
   <script type="module" src="admin.js"></script>
 
 </body>
 </html>
+

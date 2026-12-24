@@ -65,6 +65,13 @@ body {
     border-radius: 4px;
     cursor: pointer;
     font-size: 14px;
+    transition: 0.3s ease;
+}
+
+.nav-button:hover,
+.main-button:hover {
+    background: #4f1428;
+    transform: translateY(-2px);
 }
 
 /* HERO */
@@ -273,6 +280,485 @@ body {
     color: white;
 }
 
+.measurement-title {
+    color: #f5dba5;
+    margin: 15px 0 5px;
+    text-align: left;
+}
+
+#bookingForm input:focus,
+#bookingForm select:focus,
+#bookingForm textarea:focus {
+    outline: 2px solid #b28a48;
+    border-color: #b28a48;
+}
+
+/* BOOKING CONFIRMATION */
+
+#bookingConfirmation {
+    margin: 20px auto 0;
+    max-width: 550px;
+    padding: 20px;
+    border: 1px solid #d9b3c5;
+    border-radius: 12px;
+    background: #fff5fa;
+    color: #40152b;
+    text-align: center;
+}
+
+#bookingConfirmation[hidden] {
+    display: none !important;
+}
+
+/* MODEL SELECTION */
+
+#modelSection,
+#measurementSection,
+#varietySection {
+    width: 100%;
+    margin: 15px 0;
+}
+
+#modelSection[hidden],
+#measurementSection[hidden],
+#varietySection[hidden] {
+    display: none !important;
+}
+
+#modelCards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 14px;
+    margin: 14px 0;
+}
+
+.model-card {
+    border: 1px solid #e5cbd7;
+    border-radius: 12px;
+    padding: 10px;
+    background: #fff;
+    cursor: pointer;
+    text-align: center;
+    color: #40152b;
+}
+
+.model-card.selected {
+    outline: 3px solid #9d426e;
+    background: #fff5fa;
+}
+
+.model-card img {
+    width: 100%;
+    height: 165px;
+    object-fit: cover;
+    border-radius: 8px;
+    display: block;
+}
+
+.model-placeholder {
+    height: 165px;
+    display: grid;
+    place-items: center;
+    background: #f4e8ee;
+    border-radius: 8px;
+    color: #7d5267;
+    font-size: 13px;
+}
+
+.model-card strong {
+    display: block;
+    margin-top: 8px;
+}
+
+#measurementFields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#measurementFields label {
+    display: block;
+    font-size: 14px;
+}
+
+#measurementFields input {
+    width: 100%;
+    margin-top: 5px;
+}
+
+#varietySection select,
+#modelSection select {
+    width: 100%;
+}
+
+/* ORDER TRACKING */
+
+.tracking {
+    text-align: center;
+}
+
+#trackingForm {
+    max-width: 500px;
+    margin: 20px auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#trackingBookingId {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d9b3c5;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+#trackingResult {
+    max-width: 500px;
+    margin: 20px auto;
+    padding: 15px;
+    border-radius: 10px;
+    color: #40152b;
+}
+
+#trackingResult:empty {
+    display: none;
+}
+
+/* PREMIUM CLIENT REVIEWS */
+
+.reviews {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 10% 10%, #f1dfc7 0, transparent 30%),
+        linear-gradient(135deg, #fffaf2, #f7ecdf);
+    color: #39252a;
+}
+
+.reviews-heading {
+    max-width: 750px;
+    margin: 0 auto 50px;
+}
+
+.reviews-heading .small-title {
+    margin-bottom: 16px;
+}
+
+.reviews-heading h2 {
+    font-size: clamp(30px, 4vw, 43px);
+    line-height: 1.25;
+    margin-bottom: 18px;
+}
+
+.reviews-subtitle {
+    max-width: 590px;
+    margin: auto;
+    color: #735d5c;
+    line-height: 1.9;
+    font-size: 15px;
+}
+
+.reviews-heading-decoration {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    margin-top: 25px;
+    color: #b28a48;
+    font-size: 17px;
+}
+
+.decoration-line {
+    width: 65px;
+    height: 1px;
+    background: #c9a66c;
+}
+
+.reviews-content {
+    max-width: 1250px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.5fr);
+    gap: 35px;
+    align-items: start;
+    text-align: left;
+}
+
+/* REVIEW FORM */
+
+.review-form-panel {
+    background: #ffffff;
+    border: 1px solid #ead9c1;
+    border-radius: 16px;
+    padding: 30px;
+    box-shadow: 0 12px 35px #4b26300c;
+}
+
+.review-form-heading {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.review-form-icon {
+    width: 55px;
+    height: 55px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    background: #f7ecdf;
+    color: #a47a35;
+    font-size: 29px;
+}
+
+.review-form-heading .small-title {
+    margin-bottom: 10px;
+    font-size: 10px;
+}
+
+.review-form-heading h3 {
+    color: #701b32;
+    font-family: Georgia, serif;
+    font-size: 25px;
+    margin-bottom: 12px;
+}
+
+.review-form-heading > p:last-child {
+    color: #786568;
+    line-height: 1.7;
+    font-size: 13px;
+}
+
+#reviewForm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+}
+
+#reviewForm label {
+    color: #543a40;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 7px;
+}
+
+#reviewForm input,
+#reviewForm select,
+#reviewForm textarea {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #e8d9d0;
+    border-radius: 8px;
+    background: #fffdf9;
+    color: #39252a;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#reviewForm textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+#reviewForm input:focus,
+#reviewForm select:focus,
+#reviewForm textarea:focus {
+    outline: none;
+    border-color: #b28a48;
+    box-shadow: 0 0 0 3px #b28a481c;
+}
+
+#reviewForm button.review-submit-button {
+    width: 100%;
+    margin-top: 12px;
+    padding: 15px;
+    border-radius: 8px;
+    background: #701b32;
+    color: white;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+#reviewForm button.review-submit-button:hover {
+    background: #4f1428;
+}
+
+#reviewMessage {
+    margin: 14px 0 0;
+    line-height: 1.6;
+    font-size: 13px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.review-note {
+    margin-top: 18px;
+    color: #927d78;
+    font-size: 11px;
+    text-align: center;
+    line-height: 1.6;
+}
+
+/* REVIEW DISPLAY */
+
+.reviews-display {
+    min-width: 0;
+}
+
+.reviews-display-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+}
+
+.reviews-display-heading .small-title {
+    margin-bottom: 9px;
+    font-size: 10px;
+}
+
+.reviews-display-heading h3 {
+    color: #701b32;
+    font-family: Georgia, serif;
+    font-size: 27px;
+}
+
+.reviews-heading-star {
+    color: #b28a48;
+    font-size: 35px;
+}
+
+#reviewsList {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin-top: 0;
+    text-align: left;
+    align-items: stretch;
+}
+
+#reviewsList:empty {
+    display: none;
+}
+
+/* REVIEW CARDS */
+
+.review-card,
+.customer-review-card {
+    position: relative;
+    min-width: 0;
+    min-height: 220px;
+    padding: 23px 19px;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #ead9c1;
+    border-radius: 13px;
+    box-shadow: 0 8px 25px #4b263008;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.review-card::before,
+.customer-review-card::before {
+    content: "“";
+    position: absolute;
+    top: 5px;
+    right: 14px;
+    color: #f0e4d1;
+    font-family: Georgia, serif;
+    font-size: 65px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.review-card:hover,
+.customer-review-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 30px #4b263014;
+}
+
+.review-card h3,
+.customer-review-card h3 {
+    position: relative;
+    z-index: 1;
+    color: #701b32;
+    font-family: Georgia, serif;
+    font-size: 17px;
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+
+.review-stars {
+    position: relative;
+    z-index: 1;
+    color: #b28a48;
+    font-size: 18px;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+}
+
+.review-card p,
+.customer-review-card p {
+    position: relative;
+    z-index: 1;
+    color: #6e5a5b;
+    font-size: 13px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+/* APPROVED REVIEW STATUS */
+
+.review-approved-status {
+    display: inline-block;
+    position: relative;
+    z-index: 1;
+    margin-top: 12px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: #e8f3e8;
+    color: #27632c;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* REVIEW DATE */
+
+.review-date {
+    display: block;
+    position: relative;
+    z-index: 1;
+    margin-top: 10px;
+    color: #927d78;
+    font-size: 11px;
+}
+
+/* LOADING AND EMPTY REVIEW STATE */
+
+.reviews-loading {
+    grid-column: 1 / -1;
+    padding: 35px 20px;
+    background: #ffffffb8;
+    border: 1px dashed #d9c4a7;
+    border-radius: 12px;
+    text-align: center;
+    color: #806b67;
+}
+
+.reviews-loading span {
+    display: block;
+    margin-bottom: 10px;
+    color: #b28a48;
+    font-size: 25px;
+}
+
+.reviews-loading p {
+    font-size: 14px;
+    line-height: 1.7;
+}
+
 /* CONTACT */
 
 .contact p {
@@ -295,7 +781,20 @@ footer {
 
 /* TABLET */
 
+@media (max-width: 1000px) {
+
+    .reviews-content {
+        grid-template-columns: 1fr;
+        max-width: 750px;
+    }
+
+    #reviewsList {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 @media (max-width: 850px) {
+
     .header {
         flex-wrap: wrap;
         justify-content: center;
@@ -314,23 +813,12 @@ footer {
     .service-container {
         grid-template-columns: repeat(2, 1fr);
     }
-    .measurement-title {
-    color: #f5dba5;
-    margin: 15px 0 5px;
-    text-align: left;
-}
-
-#bookingForm input:focus,
-#bookingForm select:focus,
-#bookingForm textarea:focus {
-    outline: 2px solid #b28a48;
-    border-color: #b28a48;
-}
 }
 
 /* MOBILE */
 
 @media (max-width: 550px) {
+
     .navbar {
         gap: 14px;
     }
@@ -361,7 +849,32 @@ footer {
         font-size: 28px;
     }
 
+    #measurementFields {
+        grid-template-columns: 1fr;
+    }
 
+    #trackingForm {
+        width: 100%;
+    }
 
+    .reviews-content {
+        gap: 28px;
+    }
+
+    .review-form-panel {
+        padding: 23px 18px;
+    }
+
+    .reviews-display-heading h3 {
+        font-size: 23px;
+    }
+
+    #reviewsList {
+        grid-template-columns: 1fr;
+    }
+
+    .review-card,
+    .customer-review-card {
+        min-height: auto;
+    }
 }
-

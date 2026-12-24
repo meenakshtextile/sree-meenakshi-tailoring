@@ -12,8 +12,10 @@ body {
 }
 
 /* LOGIN PAGE */
-.login-container {
-    max-width: 400px;
+
+.login-container,
+.admin-login {
+    max-width: 430px;
     margin: 70px auto;
     padding: 30px;
     background: white;
@@ -26,6 +28,12 @@ h1 {
     color: #781d40;
 }
 
+input,
+select,
+textarea {
+    font-family: Arial, sans-serif;
+}
+
 input {
     width: 100%;
     padding: 13px;
@@ -35,6 +43,7 @@ input {
 }
 
 /* BUTTONS */
+
 button {
     padding: 11px 17px;
     margin-top: 10px;
@@ -43,6 +52,7 @@ button {
     background: #781d40;
     color: white;
     cursor: pointer;
+    transition: opacity .2s ease, background .2s ease;
 }
 
 button:hover {
@@ -55,12 +65,14 @@ button:disabled {
 }
 
 /* DASHBOARD */
+
 #dashboardSection {
-    max-width: 1000px;
+    max-width: 1200px;
     margin: auto;
 }
 
-.dashboard-header {
+.dashboard-header,
+.admin-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -73,17 +85,34 @@ button:disabled {
     background: #555;
 }
 
+/* ADMIN SECTIONS */
+
+.admin-section {
+    background: #fff;
+    padding: 22px;
+    border-radius: 14px;
+    margin: 25px 0;
+    box-shadow: 0 3px 15px #0000000d;
+}
+
+.admin-heading {
+    color: #40152b;
+}
+
 /* BOOKING STATISTICS */
-.stats-container {
+
+.stats-container,
+.stats-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
     gap: 15px;
     margin: 20px 0;
 }
 
 .stat-card {
-    background: white;
-    padding: 18px;
+    background: #fff5fa;
+    border: 1px solid #ecd4df;
+    padding: 20px;
     border-radius: 12px;
     text-align: center;
     box-shadow: 0 3px 10px #0001;
@@ -91,16 +120,20 @@ button:disabled {
 
 .stat-card h3 {
     font-size: 15px;
+    color: #70435a;
 }
 
 .stat-card p {
     font-size: 28px;
     font-weight: bold;
     color: #781d40;
+    margin: 8px 0 0;
 }
 
-/* FILTER BUTTONS */
-.filter-container {
+/* FILTER */
+
+.filter-container,
+.admin-filter {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -115,7 +148,15 @@ button:disabled {
     background: #b88a45;
 }
 
+.admin-filter select {
+    max-width: 300px;
+    padding: 12px;
+    border: 1px solid #dfc6d2;
+    border-radius: 8px;
+}
+
 /* BOOKING CARDS */
+
 .booking-card {
     background: white;
     padding: 22px;
@@ -130,24 +171,222 @@ button:disabled {
     margin-top: 0;
 }
 
+.booking-card h4 {
+    color: #70435a;
+    margin-top: 18px;
+}
+
 .booking-card p {
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
+.booking-card img {
+    max-width: 100%;
+    margin: 10px 0;
+}
+
+.booking-status {
+    font-weight: bold;
+    color: #781d40;
+}
+
+/* BOOKING ACTIONS */
+
+.booking-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid #eee;
+}
+
+.booking-actions button {
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 13px;
+}
+
+/* PRINT ORDER */
+
+.print-order-button {
+    background: #70435a;
+}
+
+.print-order-button:hover {
+    background: #40152b;
+}
+
+/* WHATSAPP */
+
+.whatsapp-button,
+.whatsapp-notification-button {
+    background: #218c52;
+}
+
+/* DELETE BOOKING */
+
+.delete-booking-button {
+    background: #c62828;
+}
+
+.delete-booking-button:hover {
+    background: #941b1b;
+}
+
+/* REVIEWS */
+
+#adminReviewsList {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.admin-review-card {
+    padding: 18px;
+    background: #fffaf2;
+    border: 1px solid #ead9c1;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.admin-review-card h3 {
+    color: #701b32;
+    margin-bottom: 8px;
+}
+
+.admin-review-stars {
+    color: #b28a48;
+    font-size: 21px;
+    margin: 8px 0;
+}
+
+.admin-review-status {
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.review-pending {
+    color: #a15d00;
+}
+
+.review-approved {
+    color: #267344;
+}
+
+.review-admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.review-approve-button {
+    background: #267344;
+}
+
+.review-delete-button {
+    background: #a52c37;
+}
+
+/* CATALOGUE FORM */
+
+.catalogue-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.catalogue-form input,
+.catalogue-form select,
+.catalogue-form textarea {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #dfc6d2;
+    border-radius: 8px;
+}
+
+.catalogue-form textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.catalogue-form .full-width {
+    grid-column: 1 / -1;
+}
+
+.catalogue-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* CATALOGUE CARDS */
+
+.catalogue-item {
+    background: #fffaf2;
+    border: 1px solid #ead9c1;
+    border-radius: 12px;
+    padding: 18px;
+    margin: 15px 0;
+    overflow-wrap: anywhere;
+}
+
+.catalogue-item h3 {
+    color: #781d40;
+}
+
+.catalogue-item img {
+    width: 120px;
+    height: 130px;
+    object-fit: cover;
+    border-radius: 8px;
+    display: block;
+    margin-bottom: 12px;
+}
+
+.edit-button {
+    background: #267344;
+}
+
+.danger-button {
+    background: #a52c37;
+}
+
 /* HIDDEN ELEMENTS */
+
 [hidden] {
     display: none !important;
 }
 
+/* ERROR MESSAGE */
+
+#loginError {
+    color: #b42318;
+    font-size: 14px;
+}
+
+/* DIVIDER */
+
+hr {
+    border: none;
+    border-top: 1px solid #ead9c1;
+    margin: 25px 0;
+}
+
 /* MOBILE RESPONSIVE */
+
 @media (max-width: 600px) {
 
     body {
         padding: 12px;
     }
 
-    .login-container {
+    .login-container,
+    .admin-login {
         margin: 35px auto;
         padding: 22px;
     }
@@ -156,11 +395,37 @@ button:disabled {
         padding: 15px;
     }
 
-    .stats-container {
+    .stats-container,
+    .stats-grid {
         grid-template-columns: repeat(2, 1fr);
     }
 
-    .dashboard-header {
+    .dashboard-header,
+    .admin-header {
         align-items: flex-start;
+    }
+
+    .admin-section {
+        padding: 15px;
+    }
+
+    .catalogue-form {
+        grid-template-columns: 1fr;
+    }
+
+    .catalogue-form .full-width {
+        grid-column: auto;
+    }
+
+    .booking-actions button {
+        flex: 1 1 130px;
+    }
+
+    .catalogue-actions {
+        flex-direction: column;
+    }
+
+    .catalogue-actions button {
+        width: 100%;
     }
 }
